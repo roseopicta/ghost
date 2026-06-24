@@ -1,0 +1,9 @@
+data
+.DS_Store
+__pycache__/
+build
+.zed
+.python-version
+*.egg-info
+*.pdf
+*.csv

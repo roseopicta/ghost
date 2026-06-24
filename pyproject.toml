@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghost"
+version = "0.0.1"
+description = "Gaussian Homodyne Optical State Tomography"
+authors = [
+  { name="Emilie Gillet", email="emilie.gillet@lkb.upmc.fr" },
+]
+dependencies = [
+  "numpy",
+  "scipy",
+  "pandas",
+  "matplotlib",
+  "optax",
+  "pytest",
+  "tqdm"
+]
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[project.urls]
+Homepage = "https://github.com/roseopicta/ghost"
