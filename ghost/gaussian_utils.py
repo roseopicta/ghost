@@ -1,24 +1,8 @@
-# MIT License
-#
-# Copyright (c) 2026 Émilie Gillet [emilie.gillet@lkb.upmc.fr]
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+"""
+Author: Emilie Gillet (emilie.gillet@lkb.upmc.fr)
+License: MIT
+Description: Utilities for manipulating gaussian states
+"""
 
 from typing import Callable, Optional, Sequence, Tuple
 
@@ -36,16 +20,19 @@ rc("text", usetex=True)
 # Covariance matrices are represented in xpxp convention.
 
 
-def squeezed_vacuum(s: float) -> jnp.ndarray:
+def squeezed_vacuum(s: float, dB: bool = False) -> jnp.ndarray:
     """
     Compute the covariance matrix of a squeezed vacuum state.
 
     Args:
         s: Squeezing parameter.
+        dB: whether the parameter is expressed in dB.
 
     Returns:
         2x2 covariance matrix.
     """
+    if dB:
+        s = 10 ** (-s / 10.0)
     return jnp.diag(jnp.array([s, 1 / s]))
 
 
@@ -57,6 +44,18 @@ def vacuum() -> jnp.ndarray:
         2x2 identity matrix as a NumPy array.
     """
     return jnp.eye(2, 2)
+
+
+def xpxp_to_xxpp(matrix: jnp.ndarray) -> jnp.ndarray:
+    n = matrix.shape[0]
+    ix = jnp.concatenate([jnp.arange(0, n, 2), jnp.arange(1, n, 2)])
+    return matrix[jnp.ix_(ix, ix)]
+
+
+def xxpp_to_xpxp(matrix: jnp.ndarray) -> jnp.ndarray:
+    n = matrix.shape[0]
+    ix = (jnp.arange(n) // 2) + (jnp.arange(n) % 2) * (n // 2)
+    return matrix[jnp.ix_(ix, ix)]
 
 
 def T_to_angle(t: float) -> float:
@@ -116,9 +115,28 @@ def is_physical_cov(sigma, tol=1e-4):
     return smallest_symplectic_eval(sigma) >= (1.0 - tol)
 
 
-def make_physical(sigma):
-    delta = jnp.maximum(0.0, 1.0 - smallest_symplectic_eval(sigma))
-    return sigma + delta * jnp.eye(sigma.shape[0])
+def make_physical(sigma, threshold=1e-8):
+    dim = sigma.shape[0] // 2
+
+    evals, evecs = jnp.linalg.eigh(sigma)
+    evals = jnp.maximum(evals, 1e-8)
+    sqrt_evals = jnp.sqrt(evals)
+    inv_sqrt_evals = 1.0 / sqrt_evals
+
+    C_half = (evecs * sqrt_evals) @ evecs.T
+    C_inv_half = (evecs * inv_sqrt_evals) @ evecs.T
+    Omega = symplectic_form(dim)
+
+    A = C_inv_half @ Omega @ C_inv_half
+    H = A.T @ A
+    lambda_H, U = jnp.linalg.eigh(H)
+    lambda_H_sqrt = jnp.maximum(1.0, jnp.sqrt(lambda_H))
+
+    Phi = (U * lambda_H_sqrt) @ U.T
+    sigma = C_half @ Phi @ C_half
+
+    # Enforce symmetry too
+    return 0.5 * (sigma + sigma.T)
 
 
 def fidelity(sigma_1, sigma_2):
@@ -130,13 +148,13 @@ def fidelity(sigma_1, sigma_2):
     X = Id - sigma_2 @ Omega @ sigma_1 @ Omega
     Y = jnp.linalg.solve(sigma_mean, X)
     W = -0.5j * (Omega.T @ Y)
-    H = -1j * W
-
-    eigvals = jnp.linalg.eigvalsh(H)
-    eigvals = jnp.clip(eigvals, 1.0, None)
+    eigvals = np.linalg.eigvals(W)
+    eigvals = eigvals[eigvals >= 0]
     a = jnp.sum(jnp.arccosh(eigvals))
     _, b = jnp.linalg.slogdet(sigma_mean)
-    return jnp.exp(a - 0.5 * b).real
+    F = jnp.exp(a - 0.5 * b).real
+
+    return F
 
 
 def plot_covariance_matrix(
@@ -145,6 +163,8 @@ def plot_covariance_matrix(
     show_var_names: bool = False,
     sequential: bool = False,
     axs: Optional[plt.Axes] = None,
+    switch_xp_convention: bool = False,
+    subtract_identity: bool = False,
 ):
     """
     Plot a covariance matrix as a heatmap.
@@ -160,9 +180,13 @@ def plot_covariance_matrix(
         plt.figure(figsize=(4, 4))
         axs = plt.gca()
 
+    if switch_xp_convention:
+        sigma = xpxp_to_xxpp(sigma)
+    if subtract_identity:
+        sigma = sigma - jnp.eye(*sigma.shape)
     n, _ = sigma.shape
     max_v = jnp.max(sigma)
-    pcm = axs.imshow(sigma, cmap="RdBu", vmin=-max_v, vmax=max_v)
+    pcm = axs.imshow(sigma, cmap="seismic", vmin=-max_v, vmax=max_v)
     plt.colorbar(pcm, ax=axs, fraction=0.046, pad=0.04)
 
     if title:
@@ -263,7 +287,7 @@ def generate_homodyne_samples(
     window_size: int = 1,
 ) -> jnp.ndarray:
     all_samples = []
-    key = jax.random.key(seed)
+    key = jax.random.PRNGKey(seed)
     for p in projectors:
         projected_sigma = p @ sigma @ p.T
         if window_size == 1:

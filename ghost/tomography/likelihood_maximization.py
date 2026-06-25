@@ -1,24 +1,8 @@
-# MIT License
-#
-# Copyright (c) 2026 Émilie Gillet [emilie.gillet@etu.sorbonne-universite.fr]
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+"""
+Author: Emilie Gillet (emilie.gillet@lkb.upmc.fr)
+License: MIT
+Description: Direct maximization of likelihood using gradient ascent (Adam)
+"""
 
 from typing import List, Sequence, Tuple
 
@@ -27,6 +11,8 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 from tqdm.auto import tqdm
+
+from ghost import gaussian_utils
 
 
 @jax.jit
@@ -63,9 +49,7 @@ def full_covariance_matrix_symplectic(
     theta: jnp.ndarray, num_modes: int
 ) -> jnp.ndarray:
     n, m = num_modes, 2 * num_modes
-    omega = jnp.block(
-        [[jnp.zeros((n, n)), jnp.eye(n)], [-jnp.eye(n), jnp.zeros((n, n))]]
-    )
+    omega = gaussian_utils.symplectic_form(num_modes)
     indices = jnp.triu_indices(m)
 
     T = jnp.zeros((m, m), dtype=jnp.float32)
@@ -78,7 +62,7 @@ def full_covariance_matrix_symplectic(
     S = jnp.linalg.solve(I - A, I + A)
 
     # lam = 1 + theta[:n] ** 2
-    lam = 1 + jnp.exp(-2.0 + theta[:n])
+    lam = 1 + jnp.exp(-5.0 + theta[:n])
     D = jnp.diag(jnp.concatenate([lam, lam]))
     return S @ D @ S.T
 
@@ -88,7 +72,7 @@ def estimate(
     projectors: jnp.ndarray,
     lr: float = 0.05,
     max_iterations: int = 2_000,
-    convergence_threshold: float = 0.1,
+    convergence_threshold: float = 1e-3,
     symplectic: bool = True,
     seed: int = 0,
 ) -> np.ndarray:
@@ -120,7 +104,7 @@ def estimate(
 
     optimizer = optax.adam(learning_rate=lr)
     opt_state = optimizer.init(params)
-    progress = tqdm(range(max_iterations), desc="Optimizing...", leave=True)
+    progress = tqdm(range(max_iterations), desc="Optimizing (Adam)...", leave=True)
     prev_ll = 0.0
     for it in progress:
         params, opt_state, loss = update_step(params, opt_state)
@@ -129,5 +113,5 @@ def estimate(
             break
         prev_ll = ll
         if it % 10 == 0:
-            progress.set_postfix(log_likelihood=ll)
+            progress.set_postfix(ll=ll)
     return full_covariance_matrix_fn(params, num_modes)

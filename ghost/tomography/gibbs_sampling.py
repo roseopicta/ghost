@@ -1,32 +1,17 @@
-# MIT License
-#
-# Copyright (c) 2026 Émilie Gillet [emilie.gillet@lkb.upmc.fr]
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
-
+"""
+Author: Emilie Gillet (emilie.gillet@lkb.upmc.fr)
+License: MIT
+Description: Gibbs sampling
+"""
 
 import jax
 import jax.numpy as jnp
 from tqdm.auto import tqdm
 
-from ghost.tomography.expectation_maximization import latent_samples_posterior_parameters
-from ghost.tomography.maximum_likelihood_optimization import log_likelihood
+from ghost.tomography.expectation_maximization import (
+    latent_samples_posterior_parameters,
+)
+from ghost.tomography.likelihood_maximization import log_likelihood
 
 
 def sample_inverse_wishart(
@@ -62,7 +47,7 @@ def sample(
 
     sigma_samples = []
     progress = tqdm(
-        range(num_samples + num_burn_in_samples), desc="Gibbs sampling", leave=True
+        range(num_samples + num_burn_in_samples), desc="Sampling (Gibbs)...", leave=True
     )
     for it in progress:
         S = 0.0
@@ -80,5 +65,5 @@ def sample(
             sigma_samples.append(sigma)
         if it % 10 == 0:
             ll = log_likelihood(sigma, samples, projectors)
-            progress.set_postfix(log_likelihood=ll)
+            progress.set_postfix(ll=ll)
     return jnp.stack(sigma_samples, axis=0)

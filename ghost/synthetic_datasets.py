@@ -1,27 +1,12 @@
-# MIT License
-#
-# Copyright (c) 2026 Émilie Gillet [emilie.gillet@lkb.upmc.fr]
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+"""
+Author: Emilie Gillet (emilie.gillet@lkb.upmc.fr)
+License: MIT
+Description: Synthetic data for evaluation
+"""
 
 from dataclasses import dataclass
 
+import jax
 import jax.numpy as jnp
 import jax.scipy as jsp
 import numpy as np
@@ -32,16 +17,14 @@ from ghost import gaussian_utils
 def _cov_single_mode_squeezed_state(
     squeezing_dB: float = 3, squeezing_angle: float = jnp.pi / 4
 ) -> jnp.ndarray:
-    s = 10 ** (-squeezing_dB / 10)
-    sigma = gaussian_utils.squeezed_vacuum(s)
+    sigma = gaussian_utils.squeezed_vacuum(squeezing_dB, dB=True)
     R = gaussian_utils.rotation_symplectic(-squeezing_angle)
     sigma = R @ sigma @ R.T
     return sigma
 
 
 def _cov_tms(squeezing_dB: float = 3) -> jnp.ndarray:
-    s = 10 ** (-squeezing_dB / 10)
-    sigma_single_mode = gaussian_utils.squeezed_vacuum(s)
+    sigma_single_mode = gaussian_utils.squeezed_vacuum(squeezing_dB, dB=True)
     sigma_two_modes = jsp.linalg.block_diag(sigma_single_mode, sigma_single_mode)
     R = jsp.linalg.block_diag(
         *[gaussian_utils.rotation_symplectic(angle) for angle in [0, np.pi / 2]]
@@ -60,7 +43,6 @@ def _cov_linear_cluster(
 ) -> jnp.ndarray:
     history = int(jnp.round((history + 1) / 4)) * 4 - 1
 
-    s = 10 ** (-squeezing_dB / 10)
     eye = jnp.eye(2, 2)
 
     R = jsp.linalg.block_diag(gaussian_utils.rotation_symplectic(phase_shift), eye)
@@ -70,11 +52,40 @@ def _cov_linear_cluster(
     symplectic = jsp.linalg.block_diag(*([eye] * history + [BS_R]))
 
     sigma = jsp.linalg.block_diag(*([gaussian_utils.vacuum()] * (history + 2)))
-    sqz = gaussian_utils.squeezed_vacuum(s)
+    sqz = gaussian_utils.squeezed_vacuum(squeezing_dB, dB=True)
     for i in range(num_iterations):
         sigma = jsp.linalg.block_diag(sigma[2:, 2:], sqz)
         sigma = symplectic @ sigma @ symplectic.T
-    return sigma[:-2, :-2]
+    sigma = sigma[:-2, :-2]
+    return sigma
+
+
+def _cov_graph_state(G: jnp.ndarray, squeezing_dB: float = 3) -> jnp.ndarray:
+    sqz = gaussian_utils.squeezed_vacuum(-squeezing_dB, dB=True)
+    num_modes = G.shape[0]
+    d = jsp.linalg.block_diag(*([sqz] * num_modes))
+    I = jnp.eye(num_modes, num_modes)
+    X = jsp.linalg.inv(jsp.linalg.sqrtm(I + G @ G)).real
+    Y = G @ X
+    S = jnp.block([[X, -Y], [Y, X]])
+    S = gaussian_utils.xxpp_to_xpxp(S)
+    return S @ d @ S.T
+
+
+def _cov_GHZ(num_modes: int = 6, squeezing_dB: float = 3) -> jnp.ndarray:
+    G = jnp.array(
+        [
+            [1 if i == 0 or j == 0 else 0 for j in range(num_modes)]
+            for i in range(num_modes)
+        ]
+    )
+    angles = jnp.array([-np.pi / 2 if i == 0 else 0.0 for i in range(num_modes)])
+    angles += np.pi / 2
+    sigma = _cov_graph_state(G, squeezing_dB)
+    S = jsp.linalg.block_diag(
+        *[gaussian_utils.rotation_symplectic(angle) for angle in angles]
+    )
+    return S @ sigma @ S.T
 
 
 @dataclass
@@ -145,4 +156,94 @@ def linear_cluster_dataset(
         sigma=sigma[: window_size * 2, : window_size * 2],
         projectors=gaussian_utils.get_homodyne_projectors(angles, window_size),
         samples=samples,
+    )
+
+
+def get_random_projectors(num_modes: int, num_random_modes: int, seed: int):
+    key = jax.random.key(seed=seed)
+    key, subkey = jax.random.split(key)
+    amplitudes = jax.random.bernoulli(
+        subkey, p=0.5, shape=(num_random_modes, num_modes)
+    ).astype(jnp.float32)
+    row_sums = amplitudes.sum(axis=1)
+    force_idx = jax.random.randint(subkey, (num_random_modes,), 0, num_modes)
+    amplitudes = amplitudes.at[jnp.arange(num_random_modes), force_idx].set(
+        jnp.where(
+            row_sums == 0, 1.0, amplitudes[jnp.arange(num_random_modes), force_idx]
+        )
+    )
+    norms = (jnp.abs(amplitudes) ** 2).sum(axis=1, keepdims=True)
+    amplitudes = amplitudes / jnp.sqrt(norms)
+    phases = jax.random.uniform(subkey, shape=(num_random_modes, num_modes))
+    projectors = amplitudes * jnp.exp(1j * phases * np.pi)
+    projectors = jnp.hstack([projectors.real, projectors.imag])
+    projectors = projectors[:, None, :]
+    return projectors
+
+
+def graph_state_dataset(
+    connectivity: int,
+    num_samples: int = 1_000,
+    seed: int = 1000,
+    losses: float = 0.0,
+    squeezing_dB: float = 3,
+    num_modes: int = 6,
+    joint_homodyne: bool = True,
+    num_random_measurements: int = 0,
+) -> TomographyDataset:
+    if connectivity < 2:
+        sigma = _cov_GHZ(num_modes, squeezing_dB=squeezing_dB)
+    else:
+        neighbors = np.zeros((num_modes,))
+        neighbors[1] = 1
+        neighbors[-1] = 1
+        if connectivity == 3:
+            neighbors[num_modes // 2] = 1
+        elif connectivity == 4:
+            neighbors[2] = 1
+            neighbors[-2] = 1
+        elif connectivity == num_modes - 1:
+            neighbors[1:-1] = 1
+        elif connectivity != 2:
+            raise ValueError("Unsupported connectivity value")
+        G = jsp.linalg.toeplitz(jnp.array(neighbors))
+        sigma = _cov_graph_state(G, squeezing_dB=squeezing_dB)
+
+    sigma = losses * jnp.eye(*sigma.shape) + (1 - losses) * sigma
+
+    if joint_homodyne:
+        angles = []
+        num_angles = int(np.floor(np.log2(num_modes)) + 3)
+        for j in range(num_angles):
+            if j == 0:
+                v = jnp.zeros((num_modes,))
+            elif j == num_angles - 1:
+                v = jnp.ones((num_modes,)) * np.pi / 4
+            else:
+
+                def s(x):
+                    return 2 * jnp.floor(x) - jnp.floor(2 * x) + 1
+
+                v = s(jnp.arange(2, num_modes + 2) / (2 ** (j - 1))) * np.pi / 2
+            angles.append(v)
+        angles = jnp.array(angles)
+        projectors = gaussian_utils.get_homodyne_projectors(angles, num_modes)
+    else:
+        if num_random_measurements:
+            projectors = get_random_projectors(num_modes, num_random_measurements, seed)
+        else:
+            projectors = []
+            for i in range(num_modes * 2):
+                for j in range(i, num_modes * 2):
+                    p = jnp.zeros((2 * num_modes, 1))
+                    coefficient = 1.0 if i == j else 1 / jnp.sqrt(2)
+                    p = p.at[i].set(coefficient).at[j].set(coefficient)
+                    projectors.append(p.T)
+            projectors = jnp.array(projectors)
+
+    samples = gaussian_utils.generate_homodyne_samples(
+        sigma, projectors, num_samples=num_samples, seed=seed
+    )
+    return TomographyDataset(
+        num_modes=num_modes, sigma=sigma, projectors=projectors, samples=samples
     )
