@@ -8,41 +8,21 @@ from typing import Callable, Optional, Sequence, Tuple
 
 import jax
 import jax.numpy as jnp
+import jax.scipy as jsp
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import rc
-
-rc("font", **{"family": "serif", "serif": ["Computer Modern"]})
-rc("text", usetex=True)
-
 
 # All computations follow the conventions from https://arxiv.org/abs/2102.05748
 # Covariance matrices are represented in xpxp convention.
 
 
 def squeezed_vacuum(s: float, dB: bool = False) -> jnp.ndarray:
-    """
-    Compute the covariance matrix of a squeezed vacuum state.
-
-    Args:
-        s: Squeezing parameter.
-        dB: whether the parameter is expressed in dB.
-
-    Returns:
-        2x2 covariance matrix.
-    """
     if dB:
         s = 10 ** (-s / 10.0)
     return jnp.diag(jnp.array([s, 1 / s]))
 
 
 def vacuum() -> jnp.ndarray:
-    """
-    Return the covariance matrix of a vacuum state.
-
-    Returns:
-        2x2 identity matrix as a NumPy array.
-    """
     return jnp.eye(2, 2)
 
 
@@ -59,49 +39,22 @@ def xxpp_to_xpxp(matrix: jnp.ndarray) -> jnp.ndarray:
 
 
 def T_to_angle(t: float) -> float:
-    """
-    Convert transmittance to beam-splitter angle.
-
-    Args:
-        t: Transmittance (0 ≤ t ≤ 1).
-
-    Returns:
-        Corresponding angle in radians.
-    """
     return jnp.acos(jnp.sqrt(t))
 
 
 def rotation_symplectic(theta: float) -> jnp.ndarray:
-    """
-    Generate the 2x2 symplectic rotation matrix.
-
-    Args:
-        theta: Rotation angle in radians.
-
-    Returns:
-        2x2 symplectic matrix.
-    """
     return jnp.array(
         [[jnp.cos(theta), jnp.sin(theta)], [-jnp.sin(theta), jnp.cos(theta)]]
     )
 
 
 def bs_symplectic(t: float) -> jnp.ndarray:
-    """
-    Generate the 4x4 symplectic matrix of a beam-splitter.
-
-    Args:
-        t: Transmittance (0 ≤ t ≤ 1).
-
-    Returns:
-        4x4 symplectic matrix.
-    """
     return jnp.kron(rotation_symplectic(T_to_angle(t)), jnp.eye(2, 2))
 
 
-def symplectic_form(n):
+def symplectic_form(num_modes: int) -> jnp.ndarray:
     omega = jnp.array([[0.0, 1.0], [-1.0, 0.0]])
-    return jnp.kron(jnp.eye(n), omega)
+    return jnp.kron(jnp.eye(num_modes), omega)
 
 
 def smallest_symplectic_eval(sigma):
@@ -123,23 +76,34 @@ def make_physical(sigma, threshold=1e-8):
     sqrt_evals = jnp.sqrt(evals)
     inv_sqrt_evals = 1.0 / sqrt_evals
 
-    C_half = (evecs * sqrt_evals) @ evecs.T
-    C_inv_half = (evecs * inv_sqrt_evals) @ evecs.T
+    sigma_inv_half = (evecs * inv_sqrt_evals) @ evecs.T
+    sigma_half = (evecs * sqrt_evals) @ evecs.T
     Omega = symplectic_form(dim)
 
-    A = C_inv_half @ Omega @ C_inv_half
-    H = A.T @ A
-    lambda_H, U = jnp.linalg.eigh(H)
-    lambda_H_sqrt = jnp.maximum(1.0, jnp.sqrt(lambda_H))
+    # \Psi quantity from https://arxiv.org/pdf/2403.04596 Box 5
+    Psi = sigma_inv_half @ Omega @ sigma_inv_half
 
-    Phi = (U * lambda_H_sqrt) @ U.T
-    sigma = C_half @ Phi @ C_half
+    # We can bypass the schur decomposition and reordering
+    # performed in Williamson decomposition (see for example:
+    # https://github.com/XanaduAI/thewalrus/blob/master/thewalrus/decompositions.py#L85
+    # by diagonalising -\Psi^2, which is real and hermitian.
+    # The egeinvalues of -\Psi^2 are 1/\nu^2 where \nu are the
+    # elements of the diagonal D in the Williamson decomposition
+    # of \Sigma = SDS^T
+    H = -Psi @ Psi
+    inv_nu_squared, O = jnp.linalg.eigh(H)
+
+    # We find the factor to scale up the \nu below 1
+    nu_fix = jnp.maximum(1.0, jnp.sqrt(inv_nu_squared))
+
+    # We apply this correction directly in the "noise space".
+    sigma = sigma_half @ (O * nu_fix) @ O.T @ sigma_half
 
     # Enforce symmetry too
     return 0.5 * (sigma + sigma.T)
 
 
-def fidelity(sigma_1, sigma_2):
+def fidelity(sigma_1: jnp.ndarray, sigma_2: jnp.ndarray) -> float:
     d = sigma_1.shape[0] // 2
     Id = jnp.identity(2 * d)
     Omega = symplectic_form(d)
@@ -152,9 +116,8 @@ def fidelity(sigma_1, sigma_2):
     eigvals = eigvals[eigvals >= 0]
     a = jnp.sum(jnp.arccosh(eigvals))
     _, b = jnp.linalg.slogdet(sigma_mean)
-    F = jnp.exp(a - 0.5 * b).real
-
-    return F
+    F = jnp.exp(a - 0.5 * b)
+    return float(F.real)
 
 
 def plot_covariance_matrix(
@@ -261,18 +224,20 @@ def _generate_homodyne_samples_sequential(
     return x, key
 
 
-def get_homodyne_projectors(angles: jnp.ndarray, num_modes: int = -1) -> jnp.ndarray:
-    num_angles = angles.shape[0]
+def homodyne_phase_to_projectors(
+    phases: jnp.ndarray, num_modes: int = -1
+) -> jnp.ndarray:
+    num_angles = phases.shape[0]
 
-    if angles.ndim == 1:
-        angles = jnp.broadcast_to(angles[:, None], (num_angles, num_modes))
+    if phases.ndim == 1:
+        phases = jnp.broadcast_to(phases[:, None], (num_angles, num_modes))
     else:
-        num_modes = angles.shape[1]
+        num_modes = phases.shape[1]
 
     basis = jnp.eye(num_modes)  # (M, M)
 
-    cos_part = basis[None] * jnp.cos(angles)[:, :, None]
-    sin_part = basis[None] * jnp.sin(angles)[:, :, None]
+    cos_part = basis[None] * jnp.cos(phases)[:, :, None]
+    sin_part = basis[None] * jnp.sin(phases)[:, :, None]
 
     return jnp.stack([cos_part, sin_part], axis=-1).reshape(
         num_angles, num_modes, 2 * num_modes
