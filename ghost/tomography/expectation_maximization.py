@@ -11,26 +11,17 @@ import jax.numpy as jnp
 from tqdm.auto import tqdm
 
 from ghost.gaussian_utils import make_physical
-from ghost.tomography.likelihood_maximization import log_likelihood
-
-
-def latent_samples_posterior_parameters(
-    sigma: jnp.ndarray, q: jnp.ndarray, p: jnp.ndarray, regularization: float = 0.0
-) -> Tuple[jnp.ndarray, jnp.ndarray]:
-    # r = jnp.linalg.inv(p @ sigma @ p.T)
-    # sigma_p_r = sigma @ p.T @ r
-    sigma_p_r = jnp.linalg.solve(p @ sigma @ p.T, p @ sigma.T).T
-    mu = q @ sigma_p_r.T
-    sigma = sigma - sigma_p_r @ p @ sigma
-    sigma += regularization * jnp.eye(sigma.shape[0])
-    return mu, sigma
+from ghost.tomography.common import (
+    latent_vars_posterior_parameters_batched,
+    log_likelihood,
+)
 
 
 def estimate(
     samples: jnp.ndarray,
     projectors: jnp.ndarray,
-    max_iterations: int = 2000,
-    convergence_threshold: float = 1e-3,
+    max_iterations: int = 1000,
+    convergence_threshold: float = 0,
     enforce_physicality: bool = True,
 ):
     num_modes = projectors.shape[2] // 2
@@ -40,20 +31,26 @@ def estimate(
 
     progress = tqdm(range(max_iterations), desc="Optimizing (EM)...", leave=True)
 
-    prev_ll = 0
-    for it in progress:
+    @jax.jit
+    def posterior_params_fn(sigma, samples):
+        return latent_vars_posterior_parameters_batched(sigma, samples, projectors)
+
+    @jax.jit
+    def EM_step(sigma):
         # E
-        def term(p, q):
-            p_mu, p_sigma = latent_samples_posterior_parameters(sigma, q, p)
-            return q.shape[0] * p_sigma + p_mu.T @ p_mu
-
-        T = jax.vmap(term)(projectors, samples).sum(axis=0)
-
-        # M
+        mu, sigma_post = posterior_params_fn(sigma, samples)
+        T = (samples.shape[1] * sigma_post + jnp.einsum("bnd,bne->bde", mu, mu)).sum(
+            axis=0
+        )
         sigma = T / num_samples
         if enforce_physicality:
             sigma = make_physical(sigma)
         ll = log_likelihood(sigma, samples, projectors)
+        return sigma, ll
+
+    prev_ll = 0
+    for it in progress:
+        sigma, ll = EM_step(sigma)
         if abs(ll - prev_ll) < convergence_threshold:
             break
         prev_ll = ll
