@@ -8,10 +8,11 @@ import jax
 import jax.numpy as jnp
 from tqdm.auto import tqdm
 
-from ghost.tomography.expectation_maximization import (
-    latent_samples_posterior_parameters,
+from ghost.tomography.common import (
+    latent_vars_posterior_parameters,
+    latent_vars_posterior_parameters_batched,
+    log_likelihood,
 )
-from ghost.tomography.likelihood_maximization import log_likelihood
 
 
 def sample_inverse_wishart(
@@ -49,18 +50,34 @@ def sample(
     progress = tqdm(
         range(num_samples + num_burn_in_samples), desc="Sampling (Gibbs)...", leave=True
     )
-    for it in progress:
-        S = 0.0
-        for p, q in zip(projectors, samples):
-            p_mu, p_sigma = latent_samples_posterior_parameters(
-                sigma, q, p, regularization=1e-4
-            )
-            key, subkey = jax.random.split(key)
-            x = jax.random.multivariate_normal(subkey, mean=p_mu, cov=p_sigma)
-            S = S + x.T @ x
+
+    @jax.jit
+    def sample_fn(sigma, key):
+        # Sample latent variables from current sigma
+        num_batches = projectors.shape[0]
+        p_mu, p_sigma = latent_vars_posterior_parameters_batched(
+            sigma,
+            samples,
+            projectors,
+            regularization=1e-4,
+        )
+        key, subkey = jax.random.split(key)
+        keys = jax.random.split(subkey, num_batches)
+        qq = jax.vmap(jax.random.multivariate_normal)(
+            keys,
+            p_mu,
+            p_sigma,
+        )
+
+        # Sample sigma from latent variables
+        S = jnp.einsum("bnd,bne->de", qq, qq)
         psi_post = prior_scale + S
         nu_post = wishart_dof + num_quadrature_samples
         sigma, key = sample_inverse_wishart(psi_post, nu_post, key)
+        return sigma, key
+
+    for it in progress:
+        sigma, key = sample_fn(sigma, key)
         if it >= num_burn_in_samples:
             sigma_samples.append(sigma)
         if it % 10 == 0:
