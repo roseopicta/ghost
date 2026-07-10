@@ -1,36 +1,21 @@
-# MIT License
-#
-# Copyright (c) 2026 Émilie Gillet [emilie.gillet@lkb.upmc.fr]
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
-#
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
-#
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
+"""
+Author: Emilie Gillet (emilie.gillet@lkb.upmc.fr)
+License: MIT
+Description: Main script for benchmarks
+"""
 
 import jax
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
-from ghost import gaussian_utils, synthetic_datasets
+from ghost import evaluation_datasets, gaussian_utils
 from ghost.tomography import (
     expectation_maximization,
     gibbs_sampling,
-    likelihood_maximization,
+    gradient_ascent,
     moment_matching,
+    nested_sampling,
+    nuts_sampling,
 )
 
 
@@ -49,15 +34,22 @@ def show_diagnostic_samples(d, sigma_samples):
 
     data = []
     for s in sigma_samples:
-        data.append(
-            dict(
-                is_physical=1.0 if gaussian_utils.is_physical_cov(s) else 0.0,
-                fidelity=float(gaussian_utils.fidelity(sigma_true, s)),
-                ll=float(
-                    likelihood_maximization.log_likelihood(s, d.samples, d.projectors)
-                ),
+        try:
+            data.append(
+                dict(
+                    is_physical=1.0 if gaussian_utils.is_physical_cov(s) else 0.0,
+                    fidelity=float(
+                        gaussian_utils.fidelity(
+                            sigma_true, gaussian_utils.make_physical(s)
+                        )
+                    ),
+                    ll=float(
+                        gradient_ascent.log_likelihood(s, d.samples, d.projectors)
+                    ),
+                )
             )
-        )
+        except Exception as _:
+            pass
 
     df = pd.DataFrame(data)
     print("Average stats")
@@ -80,7 +72,7 @@ def show_diagnostics(d, sigma_hat):
 
     f = gaussian_utils.fidelity(sigma_true, sigma_hat)
 
-    ll = likelihood_maximization.log_likelihood(sigma_hat, d.samples, d.projectors)
+    ll = gradient_ascent.log_likelihood(sigma_hat, d.samples, d.projectors)
 
     print(f"\tPhysical: {is_physical}")
     print(f"\tFidelity: {f:.3f}")
@@ -88,31 +80,40 @@ def show_diagnostics(d, sigma_hat):
     print("------")
 
 
-# d = synthetic_datasets.single_mode_dataset(num_samples=250, num_angles=8)
-# d = synthetic_datasets.tms_dataset()
-d = synthetic_datasets.linear_cluster_dataset(seed=0, num_angles=32, num_samples=1000)
-# d = synthetic_datasets.graph_state_dataset(
-#     3,
+# d = evaluation_datasets.single_mode_dataset(num_samples=250, num_phase_values=8)
+# d = evaluation_datasets.tms_dataset()
+d = evaluation_datasets.linear_cluster_dataset(
+    seed=0, num_phase_values=32, num_samples=1000
+)
+# d = evaluation_datasets.graph_state_dataset(
+#     2,
 #     num_modes=5,
-#     num_samples=2000,
+#     num_samples=1000,
 #     seed=0,
 #     joint_homodyne=True,
 #     num_random_measurements=0,
 #     squeezing_dB=6,
-#     losses=0.3,
+#     losses=0.5,
 # )
+
 # print(gaussian_utils.is_physical_cov(d.sigma))
 
 sigma_hat = moment_matching.estimate(d.samples, d.projectors)
 show_diagnostics(d, sigma_hat)
 
-sigma_hat = likelihood_maximization.estimate(d.samples, d.projectors, seed=0, lr=0.01)
-show_diagnostics(d, sigma_hat)
+# sigma_hat = gradient_ascent.estimate(d.samples, d.projectors, seed=0, lr=0.01)
+# show_diagnostics(d, sigma_hat)
 
-sigma_hat = expectation_maximization.estimate(d.samples, d.projectors)
-show_diagnostics(d, sigma_hat)
+# sigma_hat = expectation_maximization.estimate(d.samples, d.projectors)
+# show_diagnostics(d, sigma_hat)
 
-sigma_samples = gibbs_sampling.sample(
-    d.samples, d.projectors, num_samples=200, num_burn_in_samples=50
-)
-show_diagnostic_samples(d, sigma_samples)
+# sigma_samples = gibbs_sampling.sample(
+#     d.samples, d.projectors, num_samples=200, num_burn_in_samples=50
+# )
+
+# sigma_samples = nested_sampling.sample(d.samples, d.projectors)
+
+# sigma_samples = nuts_sampling.sample(
+#     d.samples, d.projectors, num_samples=100, symplectic=False
+# )
+# show_diagnostic_samples(d, sigma_samples)
