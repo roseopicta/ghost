@@ -16,7 +16,9 @@ dependencies = [
   "matplotlib",
   "optax",
   "pytest",
-  "tqdm"
+  "tqdm",
+  # Bleeding edge version is needed, for NSS
+  "blackjax @ git+https://github.com/blackjax-devs/blackjax.git",
 ]
 requires-python = ">=3.10"
 
