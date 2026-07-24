@@ -44,7 +44,7 @@ def show_diagnostic_samples(d, sigma_samples):
                         )
                     ),
                     ll=float(
-                        gradient_ascent.log_likelihood(s, d.samples, d.projectors)
+                        gradient_ascent.log_likelihood(s, d.samples, d.measured_modes)
                     ),
                 )
             )
@@ -72,7 +72,7 @@ def show_diagnostics(d, sigma_hat):
 
     f = gaussian_utils.fidelity(sigma_true, sigma_hat)
 
-    ll = gradient_ascent.log_likelihood(sigma_hat, d.samples, d.projectors)
+    ll = gradient_ascent.log_likelihood(sigma_hat, d.samples, d.measured_modes)
 
     print(f"\tPhysical: {is_physical}")
     print(f"\tFidelity: {f:.3f}")
@@ -98,22 +98,22 @@ d = evaluation_datasets.linear_cluster_dataset(
 
 # print(gaussian_utils.is_physical_cov(d.sigma))
 
-sigma_hat = moment_matching.estimate(d.samples, d.projectors)
+sigma_hat = moment_matching.estimate(d.samples, d.measured_modes)
 show_diagnostics(d, sigma_hat)
 
-# sigma_hat = gradient_ascent.estimate(d.samples, d.projectors, seed=0, lr=0.01)
+# sigma_hat = gradient_ascent.estimate(d.samples, d.measured_modes, seed=0, lr=0.01)
 # show_diagnostics(d, sigma_hat)
 
-# sigma_hat = expectation_maximization.estimate(d.samples, d.projectors)
+# sigma_hat = expectation_maximization.estimate(d.samples, d.measured_modes)
 # show_diagnostics(d, sigma_hat)
 
 # sigma_samples = gibbs_sampling.sample(
-#     d.samples, d.projectors, num_samples=200, num_burn_in_samples=50
+#     d.samples, d.measured_modes, num_samples=200, num_burn_in_samples=50
 # )
 
-# sigma_samples = nested_sampling.sample(d.samples, d.projectors)
+# sigma_samples = nested_sampling.sample(d.samples, d.measured_modes)
 
 # sigma_samples = nuts_sampling.sample(
-#     d.samples, d.projectors, num_samples=100, symplectic=False
+#     d.samples, d.measured_modes, num_samples=100, symplectic=False
 # )
 # show_diagnostic_samples(d, sigma_samples)

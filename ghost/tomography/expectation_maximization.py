@@ -19,12 +19,12 @@ from ghost.tomography.common import (
 
 def estimate(
     samples: jnp.ndarray,
-    projectors: jnp.ndarray,
+    measured_modes: jnp.ndarray,
     max_iterations: int = 1000,
     convergence_threshold: float = 0,
     enforce_physicality: bool = True,
 ):
-    num_modes = projectors.shape[2] // 2
+    num_modes = measured_modes.shape[2] // 2
     dim = 2 * num_modes
     sigma = jnp.eye(dim)
     num_samples = sum(s.shape[0] for s in samples)
@@ -33,7 +33,7 @@ def estimate(
 
     @jax.jit
     def posterior_params_fn(sigma, samples):
-        return latent_vars_posterior_parameters_batched(sigma, samples, projectors)
+        return latent_vars_posterior_parameters_batched(sigma, samples, measured_modes)
 
     @jax.jit
     def EM_step(sigma):
@@ -45,7 +45,7 @@ def estimate(
         sigma = T / num_samples
         if enforce_physicality:
             sigma = make_physical(sigma)
-        ll = log_likelihood(sigma, samples, projectors)
+        ll = log_likelihood(sigma, samples, measured_modes)
         return sigma, ll
 
     prev_ll = 0

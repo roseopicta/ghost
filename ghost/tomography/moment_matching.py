@@ -9,10 +9,10 @@ import jax
 import jax.numpy as jnp
 
 
-def estimate(samples: jnp.array, projectors: jnp.array) -> jnp.array:
-    d = projectors.shape[2]
+def estimate(samples: jnp.array, measured_modes: jnp.array) -> jnp.array:
+    d = measured_modes.shape[2]
     empirical_projected_sigma = jnp.stack([q.T @ q / q.shape[0] for q in samples])
-    A = jax.vmap(lambda p: jnp.kron(p, p))(projectors)
+    A = jax.vmap(lambda p: jnp.kron(p, p))(measured_modes)
     A = A.reshape(-1, d * d)
     b = empirical_projected_sigma.reshape(-1)
     s_vec, *_ = jnp.linalg.lstsq(A, b, rcond=None)

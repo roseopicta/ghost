@@ -30,12 +30,12 @@ def sample_inverse_wishart(
 
 def sample(
     samples: jnp.ndarray,
-    projectors: jnp.ndarray,
+    measured_modes: jnp.ndarray,
     num_samples: int = 10,
     num_burn_in_samples: int = 5,
     seed: int = 1,
 ) -> jnp.ndarray:
-    num_modes = projectors.shape[2] // 2
+    num_modes = measured_modes.shape[2] // 2
     dim = 2 * num_modes
 
     wishart_dof = dim
@@ -54,11 +54,11 @@ def sample(
     @jax.jit
     def sample_fn(sigma, key):
         # Sample latent variables from current sigma
-        num_batches = projectors.shape[0]
+        num_batches = measured_modes.shape[0]
         p_mu, p_sigma = latent_vars_posterior_parameters_batched(
             sigma,
             samples,
-            projectors,
+            measured_modes,
             regularization=1e-4,
         )
         key, subkey = jax.random.split(key)
@@ -81,6 +81,6 @@ def sample(
         if it >= num_burn_in_samples:
             sigma_samples.append(sigma)
         if it % 10 == 0:
-            ll = log_likelihood(sigma, samples, projectors)
+            ll = log_likelihood(sigma, samples, measured_modes)
             progress.set_postfix(ll=ll)
     return jnp.stack(sigma_samples, axis=0)

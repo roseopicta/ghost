@@ -51,10 +51,10 @@ def batch_log_likelihood(
 
 
 def log_likelihood(
-    sigma: jnp.ndarray, samples: jnp.ndarray, projectors: jnp.ndarray
+    sigma: jnp.ndarray, samples: jnp.ndarray, measured_modes: jnp.ndarray
 ) -> float:
     ll = jax.vmap(batch_log_likelihood, in_axes=(None, 0, 0))
-    return jnp.sum(ll(sigma, samples, projectors))
+    return jnp.sum(ll(sigma, samples, measured_modes))
 
 
 def theta_to_full_covariance_matrix(theta: jnp.ndarray, num_modes: int) -> jnp.ndarray:

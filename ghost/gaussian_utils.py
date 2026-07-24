@@ -4,11 +4,10 @@ License: MIT
 Description: Utilities for manipulating gaussian states
 """
 
-from typing import Callable, Optional, Sequence, Tuple
+from typing import Optional, Tuple
 
 import jax
 import jax.numpy as jnp
-import jax.scipy as jsp
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -128,6 +127,7 @@ def plot_covariance_matrix(
     axs: Optional[plt.Axes] = None,
     switch_xp_convention: bool = False,
     subtract_identity: bool = False,
+    scale: Optional[float] = None,
 ):
     """
     Plot a covariance matrix as a heatmap.
@@ -148,7 +148,7 @@ def plot_covariance_matrix(
     if subtract_identity:
         sigma = sigma - jnp.eye(*sigma.shape)
     n, _ = sigma.shape
-    max_v = jnp.max(sigma)
+    max_v = jnp.max(sigma) if scale is None else scale
     pcm = axs.imshow(sigma, cmap="seismic", vmin=-max_v, vmax=max_v)
     plt.colorbar(pcm, ax=axs, fraction=0.046, pad=0.04)
 
@@ -224,7 +224,7 @@ def _generate_homodyne_samples_sequential(
     return x, key
 
 
-def homodyne_phase_to_projectors(
+def homodyne_phase_to_measured_modes(
     phases: jnp.ndarray, num_modes: int = -1
 ) -> jnp.ndarray:
     num_angles = phases.shape[0]
@@ -246,14 +246,14 @@ def homodyne_phase_to_projectors(
 
 def generate_homodyne_samples(
     sigma: jnp.ndarray,
-    projectors: jnp.ndarray,
+    measured_modes: jnp.ndarray,
     num_samples: int = 1000,
     seed: int = 0,
     window_size: int = 1,
 ) -> jnp.ndarray:
     all_samples = []
     key = jax.random.PRNGKey(seed)
-    for p in projectors:
+    for p in measured_modes:
         projected_sigma = p @ sigma @ p.T
         if window_size == 1:
             samples, key = _generate_homodyne_samples_parallel(

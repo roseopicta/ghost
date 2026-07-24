@@ -20,13 +20,13 @@ from ghost.tomography.common import (
 
 def estimate(
     samples: jnp.ndarray,
-    projectors: jnp.ndarray,
+    measured_modes: jnp.ndarray,
     lr: float = 0.05,
     max_iterations: int = 2_000,
     convergence_threshold: float = 0,
     seed: int = 0,
 ) -> np.ndarray:
-    num_modes = projectors.shape[2] // 2
+    num_modes = measured_modes.shape[2] // 2
 
     num_parameters = 2 * num_modes * (num_modes + 1)
     key = jax.random.PRNGKey(seed)
@@ -34,7 +34,7 @@ def estimate(
 
     def loss_fn(theta):
         return -log_likelihood(
-            theta_to_full_covariance_matrix(theta, num_modes), samples, projectors
+            theta_to_full_covariance_matrix(theta, num_modes), samples, measured_modes
         )
 
     @jax.jit

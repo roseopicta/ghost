@@ -14,12 +14,12 @@ from ghost.tomography.common import log_likelihood, theta_to_full_covariance_mat
 
 def sample(
     samples: jnp.ndarray,
-    projectors: jnp.ndarray,
+    measured_modes: jnp.ndarray,
     num_live_points: int = 500,
     num_delete: int = 100,
     seed: int = 1,
 ) -> jnp.ndarray:
-    num_modes = projectors.shape[2] // 2
+    num_modes = measured_modes.shape[2] // 2
     key = jax.random.PRNGKey(seed)
 
     num_parameters = 2 * num_modes * (num_modes + 1)
@@ -31,7 +31,7 @@ def sample(
 
     def logprob(theta):
         sigma = theta_to_full_covariance_matrix(theta, num_modes)
-        return log_likelihood(sigma, samples, projectors)
+        return log_likelihood(sigma, samples, measured_modes)
 
     def logprior(theta):
         return -jnp.sum(theta**2)
@@ -69,6 +69,6 @@ def sample(
     #     if it >= num_burn_in_samples:
     #         sigma_samples.append(sigma)
     #     if it % 10 == 0:
-    #         ll = log_likelihood(sigma, samples, projectors)
+    #         ll = log_likelihood(sigma, samples, measured_modes)
     #         progress.set_postfix(ll=ll)
     # return jnp.stack(sigma_samples, axis=0)

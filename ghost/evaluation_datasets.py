@@ -92,7 +92,7 @@ def _cov_GHZ(num_modes: int = 6, squeezing_dB: float = 3) -> jnp.ndarray:
 class TomographyDataset:
     num_modes: int
     sigma: jnp.array
-    projectors: jnp.array
+    measured_modes: jnp.array
     samples: jnp.array
 
 
@@ -101,12 +101,12 @@ def single_mode_dataset(
 ) -> TomographyDataset:
     sigma = _cov_single_mode_squeezed_state()
     phases = jnp.linspace(0, jnp.pi, num_phase_values, endpoint=False)
-    projectors = gaussian_utils.homodyne_phase_to_projectors(phases, 1)
+    measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(phases, 1)
     samples = gaussian_utils.generate_homodyne_samples(
-        sigma, projectors, num_samples=num_samples, seed=seed
+        sigma, measured_modes, num_samples=num_samples, seed=seed
     )
     return TomographyDataset(
-        num_modes=1, sigma=sigma, projectors=projectors, samples=samples
+        num_modes=1, sigma=sigma, measured_modes=measured_modes, samples=samples
     )
 
 
@@ -125,12 +125,12 @@ def tms_dataset(
     phases[:, 0] = np.pi * _triangle(t, 10)
     phases[:, 1] = np.pi * _triangle(t, 10 * np.sqrt(3))
 
-    projectors = gaussian_utils.homodyne_phase_to_projectors(phases, 2)
+    measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(phases, 2)
     samples = gaussian_utils.generate_homodyne_samples(
-        sigma, projectors, num_samples=num_samples, seed=seed
+        sigma, measured_modes, num_samples=num_samples, seed=seed
     )
     return TomographyDataset(
-        num_modes=2, sigma=sigma, projectors=projectors, samples=samples
+        num_modes=2, sigma=sigma, measured_modes=measured_modes, samples=samples
     )
 
 
@@ -142,12 +142,12 @@ def linear_cluster_dataset(
 ) -> TomographyDataset:
     sigma = _cov_linear_cluster()
     phases = jnp.linspace(0, jnp.pi, num_phase_values, endpoint=False)
-    projectors = gaussian_utils.homodyne_phase_to_projectors(
+    measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(
         phases, sigma.shape[0] // 2
     )
     samples = gaussian_utils.generate_homodyne_samples(
         sigma,
-        projectors,
+        measured_modes,
         num_samples=num_samples,
         seed=seed,
         window_size=window_size,
@@ -155,12 +155,12 @@ def linear_cluster_dataset(
     return TomographyDataset(
         num_modes=window_size,
         sigma=sigma[: window_size * 2, : window_size * 2],
-        projectors=gaussian_utils.homodyne_phase_to_projectors(phases, window_size),
+        measured_modes=gaussian_utils.homodyne_phase_to_measured_modes(phases, window_size),
         samples=samples,
     )
 
 
-def get_random_projectors(num_modes: int, num_random_modes: int, seed: int):
+def get_random_measured_modes(num_modes: int, num_random_modes: int, seed: int):
     key = jax.random.key(seed=seed)
     key, subkey = jax.random.split(key)
     amplitudes = jax.random.bernoulli(
@@ -176,10 +176,10 @@ def get_random_projectors(num_modes: int, num_random_modes: int, seed: int):
     norms = (jnp.abs(amplitudes) ** 2).sum(axis=1, keepdims=True)
     amplitudes = amplitudes / jnp.sqrt(norms)
     phases = jax.random.uniform(subkey, shape=(num_random_modes, num_modes))
-    projectors = amplitudes * jnp.exp(1j * phases * np.pi)
-    projectors = jnp.hstack([projectors.real, projectors.imag])
-    projectors = projectors[:, None, :]
-    return projectors
+    measured_modes = amplitudes * jnp.exp(1j * phases * np.pi)
+    measured_modes = jnp.hstack([measured_modes.real, measured_modes.imag])
+    measured_modes = measured_modes[:, None, :]
+    return measured_modes
 
 
 def graph_state_dataset(
@@ -228,23 +228,23 @@ def graph_state_dataset(
                 v = s(jnp.arange(2, num_modes + 2) / (2 ** (j - 1))) * np.pi / 2
             phases.append(v)
         phases = jnp.array(phases)
-        projectors = gaussian_utils.homodyne_phase_to_projectors(phases, num_modes)
+        measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(phases, num_modes)
     else:
         if num_random_measurements:
-            projectors = get_random_projectors(num_modes, num_random_measurements, seed)
+            measured_modes = get_random_measured_modes(num_modes, num_random_measurements, seed)
         else:
-            projectors = []
+            measured_modes = []
             for i in range(num_modes * 2):
                 for j in range(i, num_modes * 2):
                     p = jnp.zeros((2 * num_modes, 1))
                     coefficient = 1.0 if i == j else 1 / jnp.sqrt(2)
                     p = p.at[i].set(coefficient).at[j].set(coefficient)
-                    projectors.append(p.T)
-            projectors = jnp.array(projectors)
+                    measured_modes.append(p.T)
+            measured_modes = jnp.array(measured_modes)
 
     samples = gaussian_utils.generate_homodyne_samples(
-        sigma, projectors, num_samples=num_samples, seed=seed
+        sigma, measured_modes, num_samples=num_samples, seed=seed
     )
     return TomographyDataset(
-        num_modes=num_modes, sigma=sigma, projectors=projectors, samples=samples
+        num_modes=num_modes, sigma=sigma, measured_modes=measured_modes, samples=samples
     )
