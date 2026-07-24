@@ -162,10 +162,16 @@ def plot_covariance_matrix(
         else:
             indice = lambda x: str(x)
 
-        var_names = [
-            [f"$\\hat{{x}}_{{{indice(i)}}}$", f"$\\hat{{p}}_{{{indice(i)}}}$"]
-            for i in range(n // 2)
-        ]
+        if switch_xp_convention:
+            var_names = [
+                [f"$\\hat{{x}}_{{{indice(i)}}}$" for i in range(n // 2)],
+                [f"$\\hat{{p}}_{{{indice(i)}}}$" for i in range(n // 2)]
+            ]
+        else:
+            var_names = [
+                [f"$\\hat{{x}}_{{{indice(i)}}}$", f"$\\hat{{p}}_{{{indice(i)}}}$"]
+                for i in range(n // 2)
+            ]
         var_names = sum(var_names, [])
         axs.set_xticks(range(n), var_names)
         axs.set_yticks(range(n), var_names)
