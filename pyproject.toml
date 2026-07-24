@@ -17,11 +17,10 @@ dependencies = [
   "optax",
   "pytest",
   "tqdm",
-  # Bleeding edge version is needed, for NSS
-  "blackjax @ git+https://github.com/blackjax-devs/blackjax.git",
 ]
 requires-python = ">=3.9"
 
+# Bleeding edge version is needed, for NSS
 [project.optional-dependencies]
 blackjax = ["blackjax @ git+https://github.com/blackjax-devs/blackjax.git"]
 
