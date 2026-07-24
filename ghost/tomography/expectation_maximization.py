@@ -4,7 +4,7 @@ License: MIT
 Description: Maximization of likelihood using EM algorithm
 """
 
-from typing import Tuple
+from typing import Optional
 
 import jax
 import jax.numpy as jnp
@@ -23,10 +23,14 @@ def estimate(
     max_iterations: int = 1000,
     convergence_threshold: float = 0,
     enforce_physicality: bool = True,
+    sigma_init: Optional[jnp.ndarray] = None
 ):
     num_modes = measured_modes.shape[2] // 2
     dim = 2 * num_modes
-    sigma = jnp.eye(dim)
+    if sigma_init is not None:
+        sigma = sigma_init
+    else:
+        sigma = jnp.eye(dim)
     num_samples = sum(s.shape[0] for s in samples)
 
     progress = tqdm(range(max_iterations), desc="Optimizing (EM)...", leave=True)
