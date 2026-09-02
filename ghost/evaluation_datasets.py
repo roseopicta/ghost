@@ -88,6 +88,10 @@ def _cov_GHZ(num_modes: int = 6, squeezing_dB: float = 3) -> jnp.ndarray:
     return S @ sigma @ S.T
 
 
+def apply_losses(sigma: jnp.ndarray, eta: float = 1.0) -> jnp.ndarray:
+    return sigma * eta + (1 - eta) * jnp.eye(sigma.shape[0])
+
+
 @dataclass
 class TomographyDataset:
     num_modes: int
@@ -97,9 +101,9 @@ class TomographyDataset:
 
 
 def single_mode_dataset(
-    num_phase_values: int = 50, num_samples: int = 1000, seed: int = 0
+    num_phase_values: int = 50, num_samples: int = 1000, seed: int = 0, eta: float = 1.0
 ) -> TomographyDataset:
-    sigma = _cov_single_mode_squeezed_state()
+    sigma = apply_losses(_cov_single_mode_squeezed_state(), eta)
     phases = jnp.linspace(0, jnp.pi, num_phase_values, endpoint=False)
     measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(phases, 1)
     samples = gaussian_utils.generate_homodyne_samples(
@@ -111,10 +115,9 @@ def single_mode_dataset(
 
 
 def tms_dataset(
-    num_phase_values: int = 100, num_samples: int = 500, seed: int = 0
+    num_phase_values: int = 50, num_samples: int = 1000, seed: int = 0, eta: float = 1.0
 ) -> TomographyDataset:
-    sigma = _cov_tms()
-
+    sigma = apply_losses(_cov_tms(), eta)
     def _triangle(t: np.ndarray, frequency: float) -> np.ndarray:
         ramp, _ = np.modf(t * frequency)
         triangle = np.minimum(2 * ramp, 2 - 2 * ramp)
@@ -138,9 +141,10 @@ def linear_cluster_dataset(
     num_phase_values: int = 50,
     num_samples: int = 1_000,
     seed: int = 1000,
-    window_size: int = 4,
+    window_size: int = 7,
+    eta: float = 0.9,
 ) -> TomographyDataset:
-    sigma = _cov_linear_cluster()
+    sigma = apply_losses(_cov_linear_cluster(), eta)
     phases = jnp.linspace(0, jnp.pi, num_phase_values, endpoint=False)
     measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(
         phases, sigma.shape[0] // 2
@@ -155,7 +159,9 @@ def linear_cluster_dataset(
     return TomographyDataset(
         num_modes=window_size,
         sigma=sigma[: window_size * 2, : window_size * 2],
-        measured_modes=gaussian_utils.homodyne_phase_to_measured_modes(phases, window_size),
+        measured_modes=gaussian_utils.homodyne_phase_to_measured_modes(
+            phases, window_size
+        ),
         samples=samples,
     )
 
@@ -186,7 +192,7 @@ def graph_state_dataset(
     connectivity: int,
     num_samples: int = 1_000,
     seed: int = 1000,
-    losses: float = 0.0,
+    eta: float = 1.0,
     squeezing_dB: float = 3,
     num_modes: int = 6,
     joint_homodyne: bool = True,
@@ -210,28 +216,35 @@ def graph_state_dataset(
         G = jsp.linalg.toeplitz(jnp.array(neighbors))
         sigma = _cov_graph_state(G, squeezing_dB=squeezing_dB)
 
-    sigma = losses * jnp.eye(*sigma.shape) + (1 - losses) * sigma
+    sigma = apply_losses(sigma, eta)
 
     if joint_homodyne:
+        if num_random_measurements:
+            raise NotImplementedError(
+                "Random measurement basis not implemented for joint-homodyne!"
+            )
         phases = []
-        num_phase_values = int(np.floor(np.log2(num_modes)) + 3)
-        for j in range(num_phase_values):
-            if j == 0:
-                v = jnp.zeros((num_modes,))
-            elif j == num_phase_values - 1:
-                v = jnp.ones((num_modes,)) * np.pi / 4
-            else:
 
-                def s(x):
-                    return 2 * jnp.floor(x) - jnp.floor(2 * x) + 1
-
-                v = s(jnp.arange(2, num_modes + 2) / (2 ** (j - 1))) * np.pi / 2
-            phases.append(v)
-        phases = jnp.array(phases)
-        measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(phases, num_modes)
+        num_code_rows = int(np.floor(np.log2(num_modes))) + 1
+        labels = np.arange(1, num_modes + 1, dtype=np.int64)
+        powers = 2 ** np.arange(num_code_rows, dtype=np.int64)
+        binary_patterns = (labels[None, :] // powers[:, None]) % 2
+        phases = np.vstack(
+            [
+                np.zeros((1, num_modes)),
+                binary_patterns * (np.pi / 2),
+                np.full((1, num_modes), np.pi / 4),
+            ]
+        )
+        phases = jnp.asarray(phases)
+        measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(
+            phases, num_modes
+        )
     else:
         if num_random_measurements:
-            measured_modes = get_random_measured_modes(num_modes, num_random_measurements, seed)
+            measured_modes = get_random_measured_modes(
+                num_modes, num_random_measurements, seed
+            )
         else:
             measured_modes = []
             for i in range(num_modes * 2):
