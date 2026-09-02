@@ -9,7 +9,8 @@ import jax
 import jax.numpy as jnp
 from tqdm.auto import tqdm
 
-from ghost.tomography.common import log_likelihood, theta_to_full_covariance_matrix
+from ghost.tomography.common import log_likelihood
+from ghost.tomography.parametrization import GibbsParametrization
 
 
 def sample(
@@ -23,16 +24,14 @@ def sample(
     num_modes = measured_modes.shape[2] // 2
     key = jax.random.PRNGKey(seed)
 
-    num_parameters = 2 * num_modes * (num_modes + 1)
-    # key, subkey = jax.random.split(key)
-    # theta_0 = jax.random.normal(subkey, (num_parameters,), dtype=jnp.float32) * 0.1
+    param = GibbsParametrization(num_modes)
+    num_parameters = param.dimension
     theta_0 = jnp.zeros((num_parameters,))
 
     inverse_mass_matrix = jnp.ones((num_parameters,))
 
     def logprob(theta):
-        sigma = theta_to_full_covariance_matrix(theta, num_modes)
-        return log_likelihood(sigma, samples, measured_modes)
+        return log_likelihood(param.sigma(theta), samples, measured_modes)
 
     kernel = blackjax.nuts(
         logprob, step_size=step_size, inverse_mass_matrix=inverse_mass_matrix
@@ -42,13 +41,13 @@ def sample(
 
     sigma_samples = []
     progress = tqdm(
-        range(num_samples + num_burn_in_samples), desc="Sampling (NUTS)...", leave=True
+        range(num_samples + num_burn_in_samples), desc="Sampling (NUTS)...", leave=False
     )
     step_fn = jax.jit(kernel.step)
     for it in progress:
         key, subkey = jax.random.split(key)
         state, _ = step_fn(subkey, state)
-        sigma = theta_to_full_covariance_matrix(state.position, num_modes)
+        sigma = param.sigma(state.position)
         if it >= num_burn_in_samples:
             sigma_samples.append(sigma)
         if it % 10 == 0:
