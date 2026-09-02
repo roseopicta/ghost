@@ -4,10 +4,11 @@ License: MIT
 Description: Common routine for the underlying probabilistic model
 """
 
-from typing import Tuple
+from typing import Optional, Tuple
 
 import jax
 import jax.numpy as jnp
+import jax.scipy as jsp
 
 from ghost import gaussian_utils
 
@@ -57,21 +58,25 @@ def log_likelihood(
     return jnp.sum(ll(sigma, samples, measured_modes))
 
 
-def theta_to_full_covariance_matrix(theta: jnp.ndarray, num_modes: int) -> jnp.ndarray:
-    n, m = num_modes, 2 * num_modes
-    omega = gaussian_utils.symplectic_form(num_modes)
-    indices = jnp.triu_indices(m)
+def prepare_holdout_set(
+    samples: jnp.ndarray,
+    fraction: float,
+    key: Optional[jax.Array] = None,
+) -> Tuple[jnp.ndarray, jnp.ndarray]:
+    num_samples_per_setting = samples.shape[1]
+    num_holdout = round(fraction * num_samples_per_setting)
+    if num_holdout >= num_samples_per_setting or num_holdout < 0:
+        raise ValueError("Invalid cross-validation split")
 
-    T = jnp.zeros((m, m), dtype=jnp.float32)
-    T = T.at[indices].set(theta[n:])
-    T = T + T.T - jnp.diag(jnp.diag(T))
+    if key is None:
+        key = jax.random.PRNGKey(0)
 
-    A = omega @ T / 2
-    # S = (jnp.eye(m) + A) @ jnp.linalg.inv(jnp.eye(m) - A)
-    I = jnp.eye(m)
-    S = jnp.linalg.solve(I - A, I + A)
+    permutation = jax.random.permutation(key, num_samples_per_setting)
 
-    # lam = 1 + theta[:n] ** 2
-    lam = 1 + jnp.exp(-5.0 + theta[:n])
-    D = jnp.diag(jnp.concatenate([lam, lam]))
-    return S @ D @ S.T
+    holdout_indices = permutation[:num_holdout]
+    training_indices = permutation[num_holdout:]
+
+    training_samples = samples[:, training_indices, ...]
+    holdout_samples = samples[:, holdout_indices, ...]
+
+    return training_samples, holdout_samples

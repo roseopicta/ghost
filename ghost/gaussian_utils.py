@@ -56,18 +56,27 @@ def symplectic_form(num_modes: int) -> jnp.ndarray:
     return jnp.kron(jnp.eye(num_modes), omega)
 
 
-def smallest_symplectic_eval(sigma):
+def smallest_symplectic_eval(sigma: jnp.ndarray) -> float:
     n = sigma.shape[0] // 2
-    Omega = symplectic_form(n)
-    ev = jnp.linalg.eigvals(1j * Omega @ sigma)
+    omega = symplectic_form(n)
+    ev = jnp.linalg.eigvals(1j * omega @ sigma)
     return jnp.min(jnp.abs(ev))
 
 
-def is_physical_cov(sigma, tol=1e-4):
+def is_physical_cov(sigma: jnp.ndarray, tol=1e-4) -> bool:
     return smallest_symplectic_eval(sigma) >= (1.0 - tol)
 
 
-def make_physical(sigma, threshold=1e-8):
+def add_noise_until_physical(sigma: jnp.ndarray) -> jnp.ndarray:
+    n = sigma.shape[0] // 2
+    omega = symplectic_form(n)
+    sigma = 0.5 * (sigma + sigma.T)
+    min_eigenvalue = jnp.linalg.eigvalsh(sigma + 1j * omega)[0]
+    noise = jnp.maximum(0.0, -min_eigenvalue)
+    return sigma + noise * jnp.eye(sigma.shape[0], dtype=sigma.dtype)
+
+
+def clip_symplectic_eigenvalues(sigma: jnp.ndarray, threshold=1e-8) -> jnp.ndarray:
     dim = sigma.shape[0] // 2
 
     evals, evecs = jnp.linalg.eigh(sigma)
@@ -165,7 +174,7 @@ def plot_covariance_matrix(
         if switch_xp_convention:
             var_names = [
                 [f"$\\hat{{x}}_{{{indice(i)}}}$" for i in range(n // 2)],
-                [f"$\\hat{{p}}_{{{indice(i)}}}$" for i in range(n // 2)]
+                [f"$\\hat{{p}}_{{{indice(i)}}}$" for i in range(n // 2)],
             ]
         else:
             var_names = [

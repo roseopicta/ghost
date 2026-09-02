@@ -48,7 +48,7 @@ def sample(
 
     sigma_samples = []
     progress = tqdm(
-        range(num_samples + num_burn_in_samples), desc="Sampling (Gibbs)...", leave=True
+        range(num_samples + num_burn_in_samples), desc="Sampling (Gibbs)..."
     )
 
     @jax.jit
