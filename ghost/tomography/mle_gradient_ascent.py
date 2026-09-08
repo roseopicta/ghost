@@ -24,6 +24,7 @@ def estimate(
     seed: int = 0,
     parameterization_cls: Parametrization = GibbsParametrization,
     holdout_fraction: float = 0.0,
+    diagnostic_step_size: int = 0,
 ) -> np.ndarray:
     num_modes = measured_modes.shape[2] // 2
     param = parameterization_cls(num_modes)
@@ -52,6 +53,7 @@ def estimate(
     progress = tqdm(range(max_iterations), desc="Optimizing (Adam)...", leave=False)
     prev_ll = 0.0
     best_holdout_ll = -jnp.inf
+    diagnostic = []
     for it in progress:
         theta, opt_state, ll, holdout_ll = update_step(theta, opt_state)
         best_holdout_ll = max(holdout_ll, best_holdout_ll)
@@ -67,4 +69,8 @@ def estimate(
                 progress.set_postfix(ll=ll, holdout_ll=holdout_ll)
             else:
                 progress.set_postfix(ll=ll)
+        if diagnostic_step_size and it % diagnostic_step_size == 0:
+            diagnostic.append((param.sigma(theta), ll, holdout_ll))
+    if diagnostic_step_size:
+        return diagnostic
     return param.sigma(theta)

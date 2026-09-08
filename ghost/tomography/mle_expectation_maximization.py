@@ -27,6 +27,8 @@ def estimate(
     holdout_fraction: float = 0.0,
     sigma_init: Optional[jnp.ndarray] = None,
     seed: int = 0,
+    enforce_physicality: bool=True,
+    diagnostic_step_size: int = 0,
 ):
     num_modes = measured_modes.shape[2] // 2
 
@@ -50,13 +52,17 @@ def estimate(
         T = (samples.shape[1] * sigma_post + jnp.einsum("bnd,bne->bde", mu, mu)).sum(
             axis=0
         )
-        sigma = clip_symplectic_eigenvalues(T / num_samples)
+        sigma = T / num_samples
+        if enforce_physicality:
+            sigma = clip_symplectic_eigenvalues(sigma)
+
         ll = log_likelihood(sigma, samples, measured_modes)
         holdout_ll = log_likelihood(sigma, holdout_samples, measured_modes)
         return sigma, ll, holdout_ll
 
     prev_ll = 0
     best_holdout_ll = -jnp.inf
+    diagnostic = []
     for it in progress:
         sigma, ll, holdout_ll = EM_step(sigma)
         best_holdout_ll = max(holdout_ll, best_holdout_ll)
@@ -68,9 +74,14 @@ def estimate(
             break
         prev_ll = ll
 
+        if diagnostic_step_size and it % diagnostic_step_size == 0:
+            diagnostic.append((sigma, ll, holdout_ll))
+
         if it % 10 == 0:
             if holdout_fraction > 0:
                 progress.set_postfix(ll=ll, holdout_ll=holdout_ll)
             else:
                 progress.set_postfix(ll=ll)
+    if diagnostic_step_size:
+        return diagnostic
     return sigma
