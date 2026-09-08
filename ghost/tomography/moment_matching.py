@@ -5,6 +5,8 @@ Description: Direct optimization of the coefficients of the covariance matrix
   to match per-batch empirical covariance matrices
 """
 
+from typing import Optional
+
 import cvxpy as cp
 import jax
 import jax.numpy as jnp
@@ -47,8 +49,8 @@ def estimate(
     )
 
     def solve(
-        w: list[np.ndarray] | None = None,
-        initial_sigma: np.ndarray | None = None,
+        w: Optional[list[np.ndarray]] = None,
+        initial_sigma: Optional[np.ndarray] = None,
     ) -> np.ndarray:
         sigma = cp.Variable((dim, dim), symmetric=True)
 
