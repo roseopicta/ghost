@@ -137,6 +137,7 @@ def plot_covariance_matrix(
     switch_xp_convention: bool = False,
     subtract_identity: bool = False,
     scale: Optional[float] = None,
+    cmap: str = "seismic",
 ):
     """
     Plot a covariance matrix as a heatmap.
@@ -158,7 +159,7 @@ def plot_covariance_matrix(
         sigma = sigma - jnp.eye(*sigma.shape)
     n, _ = sigma.shape
     max_v = jnp.max(sigma) if scale is None else scale
-    pcm = axs.imshow(sigma, cmap="seismic", vmin=-max_v, vmax=max_v)
+    pcm = axs.imshow(sigma, cmap=cmap, vmin=-max_v, vmax=max_v)
     plt.colorbar(pcm, ax=axs, fraction=0.046, pad=0.04)
 
     if title:
