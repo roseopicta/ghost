@@ -9,7 +9,8 @@ import jax
 import jax.numpy as jnp
 from tqdm.auto import tqdm
 
-from ghost.tomography.common import log_likelihood, theta_to_full_covariance_matrix
+from ghost.tomography.common import log_likelihood
+from ghost.tomography.parametrization import GibbsParametrization
 
 
 def sample(
@@ -22,7 +23,8 @@ def sample(
     num_modes = measured_modes.shape[2] // 2
     key = jax.random.PRNGKey(seed)
 
-    num_parameters = 2 * num_modes * (num_modes + 1)
+    param = GibbsParametrization(num_modes)
+    num_parameters = param.dimension
     key, subkey = jax.random.split(key)
     theta_0 = (
         jax.random.normal(subkey, (num_live_points, num_parameters), dtype=jnp.float32)
@@ -30,8 +32,7 @@ def sample(
     )
 
     def logprob(theta):
-        sigma = theta_to_full_covariance_matrix(theta, num_modes)
-        return log_likelihood(sigma, samples, measured_modes)
+        return log_likelihood(param.sigma(theta), samples, measured_modes)
 
     def logprior(theta):
         return -jnp.sum(theta**2)
@@ -58,7 +59,7 @@ def sample(
 
     # sigma_samples = []
     # progress = tqdm(
-    #     range(num_samples + num_burn_in_samples), desc="Sampling (NUTS)...", leave=True
+    #     range(num_samples + num_burn_in_samples), desc="Sampling (NUTS)..."
     # )
     # step_fn = jax.jit(kernel.step)
 
