@@ -4,6 +4,7 @@ License: MIT
 Description: Main script for benchmarks
 """
 
+from ghost.tomography.parametrization import GibbsParametrization, WilliamsonParametrization
 import jax
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -92,7 +93,7 @@ def show_diagnostics(d, sigma_hat):
 
 d_tms = evaluation_datasets.tms_dataset(num_phase_values=50, num_samples=1000)
 d_wire = evaluation_datasets.linear_cluster_dataset(
-    seed=1, num_phase_values=20, num_samples=1000, eta=0.9
+    seed=1, num_phase_values=20, num_samples=20000, eta=0.9
 )
 d_pentagon = evaluation_datasets.graph_state_dataset(
     2,
@@ -107,37 +108,37 @@ d_pentagon = evaluation_datasets.graph_state_dataset(
 d_pentacle = evaluation_datasets.graph_state_dataset(
     4,
     num_modes=5,
-    num_samples=5000,
+    num_samples=50000,
     seed=0,
-    joint_homodyne=False,
+    joint_homodyne=True,
     num_random_measurements=0,
     squeezing_dB=6,
     eta=0.5,
 )
 
-d = d_pentacle
+d = d_wire
 # print(gaussian_utils.is_physical_cov(d.sigma))
 
 # sigma_hat_mm = moment_matching.estimate(d.samples, d.measured_modes)
 # show_diagnostics(d, sigma_hat_mm)
 
-# sigma_hat = mle_gradient_ascent.estimate(d.samples, d.measured_modes, seed=0, lr=0.01, max_iterations=5000, holdout_fraction=0.1, min_iterations_before_abort=250)
+# sigma_hat = mle_gradient_ascent.estimate(d.samples, d.measured_modes, seed=0, lr=0.01, max_iterations=500, parameterization_cls=GibbsParametrization)
 # show_diagnostics(d, sigma_hat)
 
 # sigma_hat = mle_expectation_maximization.estimate(
-#     d.samples, d.measured_modes, max_iterations=5000, holdout_fraction=0.1, min_iterations_before_abort=250
+#     d.samples, d.measured_modes, max_iterations=500, holdout_fraction=0.0, min_iterations_before_abort=250
 # )
 # show_diagnostics(d, sigma_hat)
 
-sigma_hat = mle_multiplicative_update.estimate(
-    d.samples,
-    d.measured_modes,
-    max_iterations=5000,
-    holdout_fraction=0.0,
-    min_iterations_before_abort=500,
-    fix_method="post-inflate",
-)
-show_diagnostics(d, sigma_hat)
+# sigma_hat = mle_multiplicative_update.estimate(
+#     d.samples,
+#     d.measured_modes,
+#     max_iterations=5000,
+#     holdout_fraction=0.0,
+#     min_iterations_before_abort=500,
+#     fix_method="post-inflate",
+# )
+# show_diagnostics(d, sigma_hat)
 
 
 # sigma_samples = gibbs_sampling.sample(
