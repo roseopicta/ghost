@@ -33,9 +33,20 @@ def estimate(
     num_modes = measured_modes.shape[2] // 2
 
     key = jax.random.PRNGKey(seed)
-    sigma = sigma_init or jnp.eye(2 * num_modes)
+    sigma = jnp.eye(2 * num_modes) if sigma_init is None else sigma_init
     samples, holdout_samples = prepare_holdout_set(samples, holdout_fraction, key)
 
+    def get_sigma_points(s: jnp.ndarray) -> jnp.ndarray:
+        # Get just enough sample points to fully capture the covariance of all measurements
+        # in a given mode
+        S = jnp.einsum("bni,bnj->bij", s, s) * s.shape[2] / max(s.shape[1], 1)
+        w, v = jnp.linalg.eigh(S)
+        return jnp.sqrt(jnp.maximum(w, 0))[:, :, None] * jnp.swapaxes(v, 1, 2)
+
+    ll_scale, holdout_ll_scale = (
+        s.shape[1] / s.shape[2] for s in (samples, holdout_samples)
+    )
+    samples, holdout_samples = get_sigma_points(samples), get_sigma_points(holdout_samples)
     num_samples = sum(s.shape[0] for s in samples)
 
     progress = tqdm(range(max_iterations), desc="Optimizing (EM)...", leave=False)
@@ -56,8 +67,8 @@ def estimate(
         if enforce_physicality:
             sigma = clip_symplectic_eigenvalues(sigma)
 
-        ll = log_likelihood(sigma, samples, measured_modes)
-        holdout_ll = log_likelihood(sigma, holdout_samples, measured_modes)
+        ll = ll_scale * log_likelihood(sigma, samples, measured_modes)
+        holdout_ll = holdout_ll_scale * log_likelihood(sigma, holdout_samples, measured_modes)
         return sigma, ll, holdout_ll
 
     prev_ll = 0
