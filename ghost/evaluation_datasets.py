@@ -118,6 +118,7 @@ def tms_dataset(
     num_phase_values: int = 50, num_samples: int = 1000, seed: int = 0, eta: float = 1.0
 ) -> TomographyDataset:
     sigma = apply_losses(_cov_tms(), eta)
+
     def _triangle(t: np.ndarray, frequency: float) -> np.ndarray:
         ramp, _ = np.modf(t * frequency)
         triangle = np.minimum(2 * ramp, 2 - 2 * ramp)
@@ -188,6 +189,29 @@ def get_random_measured_modes(num_modes: int, num_random_modes: int, seed: int):
     return measured_modes
 
 
+def joint_homodyne_phases(num_modes: int) -> np.ndarray:
+    num_code_rows = int(np.floor(np.log2(num_modes))) + 1
+    labels = np.arange(1, num_modes + 1, dtype=np.int64)
+    bits = (labels[None, :] >> np.arange(num_code_rows, dtype=np.int64)[:, None]) & 1
+    return np.vstack(
+        [
+            np.zeros((1, num_modes)),
+            bits * (np.pi / 2),
+            np.full((1, num_modes), np.pi / 4),
+        ]
+    )
+
+
+def pairwise_single_homodyne_modes(num_modes: int) -> jnp.ndarray:
+    n = 2 * num_modes
+    i, j = np.triu_indices(n)
+    coefficient = np.where(i == j, 1.0, 1 / np.sqrt(2))
+    p = np.zeros((len(i), 1, n))
+    p[np.arange(len(i)), 0, i] = coefficient
+    p[np.arange(len(i)), 0, j] = coefficient
+    return jnp.asarray(p)
+
+
 def graph_state_dataset(
     connectivity: int,
     num_samples: int = 1_000,
@@ -223,37 +247,16 @@ def graph_state_dataset(
             raise NotImplementedError(
                 "Random measurement basis not implemented for joint-homodyne!"
             )
-        phases = []
-
-        num_code_rows = int(np.floor(np.log2(num_modes))) + 1
-        labels = np.arange(1, num_modes + 1, dtype=np.int64)
-        powers = 2 ** np.arange(num_code_rows, dtype=np.int64)
-        binary_patterns = (labels[None, :] // powers[:, None]) % 2
-        phases = np.vstack(
-            [
-                np.zeros((1, num_modes)),
-                binary_patterns * (np.pi / 2),
-                np.full((1, num_modes), np.pi / 4),
-            ]
-        )
-        phases = jnp.asarray(phases)
+        phases = jnp.asarray(joint_homodyne_phases(num_modes))
         measured_modes = gaussian_utils.homodyne_phase_to_measured_modes(
             phases, num_modes
         )
+    elif num_random_measurements:
+        measured_modes = get_random_measured_modes(
+            num_modes, num_random_measurements, seed
+        )
     else:
-        if num_random_measurements:
-            measured_modes = get_random_measured_modes(
-                num_modes, num_random_measurements, seed
-            )
-        else:
-            measured_modes = []
-            for i in range(num_modes * 2):
-                for j in range(i, num_modes * 2):
-                    p = jnp.zeros((2 * num_modes, 1))
-                    coefficient = 1.0 if i == j else 1 / jnp.sqrt(2)
-                    p = p.at[i].set(coefficient).at[j].set(coefficient)
-                    measured_modes.append(p.T)
-            measured_modes = jnp.array(measured_modes)
+        measured_modes = pairwise_single_homodyne_modes(num_modes)
 
     samples = gaussian_utils.generate_homodyne_samples(
         sigma, measured_modes, num_samples=num_samples, seed=seed
