@@ -63,7 +63,7 @@ def estimate(
         T = (samples.shape[1] * sigma_post + jnp.einsum("bnd,bne->bde", mu, mu)).sum(
             axis=0
         )
-        sigma = T / num_samples
+        sigma = 0.5 * (T + T.T) / num_samples
         if enforce_physicality:
             sigma = clip_symplectic_eigenvalues(sigma)
 
