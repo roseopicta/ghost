@@ -12,6 +12,7 @@ from ghost.tomography.common import (
     latent_vars_posterior_parameters,
     latent_vars_posterior_parameters_batched,
     log_likelihood,
+    get_sigma_points
 )
 
 
@@ -37,9 +38,6 @@ def sample(
 ) -> jnp.ndarray:
     num_modes = measured_modes.shape[2] // 2
     dim = 2 * num_modes
-
-    wishart_dof = dim
-    prior_scale = jnp.eye(dim)
 
     sigma = jnp.eye(dim)
     num_quadrature_samples = sum(s.shape[0] for s in samples)
@@ -71,9 +69,7 @@ def sample(
 
         # Sample sigma from latent variables
         S = jnp.einsum("bnd,bne->de", qq, qq)
-        psi_post = prior_scale + S
-        nu_post = wishart_dof + num_quadrature_samples
-        sigma, key = sample_inverse_wishart(psi_post, nu_post, key)
+        sigma, key = sample_inverse_wishart(S, num_quadrature_samples, key)
         return sigma, key
 
     for it in progress:
