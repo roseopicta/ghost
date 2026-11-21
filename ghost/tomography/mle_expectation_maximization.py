@@ -15,6 +15,7 @@ from ghost.tomography.common import (
     latent_vars_posterior_parameters_batched,
     log_likelihood,
     prepare_holdout_set,
+    get_sigma_points,
 )
 
 
@@ -35,13 +36,6 @@ def estimate(
     key = jax.random.PRNGKey(seed)
     sigma = jnp.eye(2 * num_modes) if sigma_init is None else sigma_init
     samples, holdout_samples = prepare_holdout_set(samples, holdout_fraction, key)
-
-    def get_sigma_points(s: jnp.ndarray) -> jnp.ndarray:
-        # Get just enough sample points to fully capture the covariance of all measurements
-        # in a given mode
-        S = jnp.einsum("bni,bnj->bij", s, s) * s.shape[2] / max(s.shape[1], 1)
-        w, v = jnp.linalg.eigh(S)
-        return jnp.sqrt(jnp.maximum(w, 0))[:, :, None] * jnp.swapaxes(v, 1, 2)
 
     ll_scale, holdout_ll_scale = (
         s.shape[1] / s.shape[2] for s in (samples, holdout_samples)

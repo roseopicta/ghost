@@ -80,3 +80,9 @@ def prepare_holdout_set(
     holdout_samples = samples[:, holdout_indices, ...]
 
     return training_samples, holdout_samples
+
+
+def get_sigma_points(s: jnp.ndarray) -> jnp.ndarray:
+    S = jnp.einsum("bni,bnj->bij", s, s) * s.shape[2] / max(s.shape[1], 1)
+    w, v = jnp.linalg.eigh(S)
+    return jnp.sqrt(jnp.maximum(w, 0))[:, :, None] * jnp.swapaxes(v, 1, 2)
