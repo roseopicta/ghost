@@ -84,8 +84,8 @@ datasets = {
 }
 
 METHODS = {
-    "mm": (moment_matching.estimate, dict(weighted=False)),
-    "wmm": (moment_matching.estimate, dict(weighted=True)),
+    "mm": (moment_matching.estimate, dict(num_reweighting_iterations=0)),
+    "wmm": (moment_matching.estimate, dict(num_reweighting_iterations=1)),
     "em": (
         mle_expectation_maximization.estimate,
         dict(max_iterations=5000),

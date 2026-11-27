@@ -28,8 +28,8 @@ def _estimate_unphysical(samples: jnp.array, measured_modes: jnp.array) -> jnp.a
 def estimate(
     samples: jnp.ndarray,
     measured_modes: jnp.ndarray,
-    max_iterations: int = 10_000,
-    weighted: bool = False,
+    max_sdp_iterations: int = 10_000,
+    num_reweighting_iterations: int = 0,
 ) -> jnp.ndarray:
     samples = np.asarray(samples, dtype=float)
     measured_modes = np.asarray(measured_modes, dtype=float)
@@ -87,7 +87,7 @@ def estimate(
         problem.solve(
             solver=cp.SCS,
             eps=1e-6,
-            max_iters=max_iterations,
+            max_iters=max_sdp_iterations,
             warm_start=initial_sigma is not None,
             verbose=False,
         )
@@ -101,24 +101,19 @@ def estimate(
         result = np.asarray(sigma.value)
         return 0.5 * (result + result.T)
 
-    sigma_initial = solve()
-    if not weighted:
-        return jnp.asarray(sigma_initial)
+    sigma = solve()
+    for _ in range(num_reweighting_iterations):
+        w = []
+        for mm in measured_modes:
+            m_sigma = mm @ sigma @ mm.T
+            m_sigma = 0.5 * (m_sigma + m_sigma.T)
 
-    w = []
-    for mm in measured_modes:
-        m_sigma = mm @ sigma_initial @ mm.T
-        m_sigma = 0.5 * (m_sigma + m_sigma.T)
+            eigenvalues, eigenvectors = np.linalg.eigh(m_sigma)
+            eigenvalue_floor = 1e-10 * max(1.0, float(np.max(eigenvalues)))
+            eigenvalues = np.maximum(eigenvalues, eigenvalue_floor)
 
-        eigenvalues, eigenvectors = np.linalg.eigh(m_sigma)
-        eigenvalue_floor = 1e-10 * max(1.0, float(np.max(eigenvalues)))
-        eigenvalues = np.maximum(eigenvalues, eigenvalue_floor)
+            inverse_sqrt = eigenvectors @ np.diag(eigenvalues**-0.5) @ eigenvectors.T
+            w.append(inverse_sqrt)
 
-        inverse_sqrt = eigenvectors @ np.diag(eigenvalues**-0.5) @ eigenvectors.T
-        w.append(inverse_sqrt)
-
-    sigma_weighted = solve(
-        w=w,
-        initial_sigma=sigma_initial,
-    )
-    return jnp.asarray(sigma_weighted)
+        sigma = solve(w=w, initial_sigma=sigma)
+    return jnp.asarray(sigma)
