@@ -9,10 +9,9 @@ import jax.numpy as jnp
 from tqdm.auto import tqdm
 
 from ghost.tomography.common import (
-    latent_vars_posterior_parameters,
+    empirical_covariances,
     latent_vars_posterior_parameters_batched,
-    log_likelihood,
-    get_sigma_points
+    log_likelihood_from_covariances,
 )
 
 
@@ -41,6 +40,7 @@ def sample(
 
     sigma = jnp.eye(dim)
     num_quadrature_samples = sum(s.shape[0] for s in samples)
+    covariances = empirical_covariances(samples)
 
     key = jax.random.PRNGKey(seed)
 
@@ -77,6 +77,8 @@ def sample(
         if it >= num_burn_in_samples:
             sigma_samples.append(sigma)
         if it % 10 == 0:
-            ll = log_likelihood(sigma, samples, measured_modes)
+            ll = log_likelihood_from_covariances(
+                sigma, covariances, measured_modes, samples.shape[1]
+            )
             progress.set_postfix(ll=ll)
     return jnp.stack(sigma_samples, axis=0)

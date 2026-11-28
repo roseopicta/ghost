@@ -12,10 +12,10 @@ from tqdm.auto import tqdm
 
 from ghost.gaussian_utils import clip_symplectic_eigenvalues
 from ghost.tomography.common import (
-    latent_vars_posterior_parameters_batched,
-    log_likelihood,
+    empirical_covariances,
+    latent_vars_posterior_second_moments,
+    log_likelihood_from_covariances,
     prepare_holdout_set,
-    get_sigma_points,
 )
 
 
@@ -37,32 +37,30 @@ def estimate(
     sigma = jnp.eye(2 * num_modes) if sigma_init is None else sigma_init
     samples, holdout_samples = prepare_holdout_set(samples, holdout_fraction, key)
 
-    ll_scale, holdout_ll_scale = (
-        s.shape[1] / s.shape[2] for s in (samples, holdout_samples)
-    )
-    samples, holdout_samples = get_sigma_points(samples), get_sigma_points(holdout_samples)
-    num_samples = sum(s.shape[0] for s in samples)
+    num_samples, num_holdout_samples = samples.shape[1], holdout_samples.shape[1]
+    covariances = empirical_covariances(samples)
+    holdout_covariances = empirical_covariances(holdout_samples)
 
     progress = tqdm(range(max_iterations), desc="Optimizing (EM)...", leave=False)
 
     @jax.jit
-    def posterior_params_fn(sigma, samples):
-        return latent_vars_posterior_parameters_batched(sigma, samples, measured_modes)
-
-    @jax.jit
     def EM_step(sigma) -> Tuple[jnp.ndarray, float, float]:
         # E
-        mu, sigma_post = posterior_params_fn(sigma, samples)
-        # M
-        T = (samples.shape[1] * sigma_post + jnp.einsum("bnd,bne->bde", mu, mu)).sum(
-            axis=0
+        second_moments = latent_vars_posterior_second_moments(
+            sigma, covariances, measured_modes
         )
-        sigma = 0.5 * (T + T.T) / num_samples
+        # M
+        T = second_moments.mean(axis=0)
+        sigma = 0.5 * (T + T.T)
         if enforce_physicality:
             sigma = clip_symplectic_eigenvalues(sigma)
 
-        ll = ll_scale * log_likelihood(sigma, samples, measured_modes)
-        holdout_ll = holdout_ll_scale * log_likelihood(sigma, holdout_samples, measured_modes)
+        ll = log_likelihood_from_covariances(
+            sigma, covariances, measured_modes, num_samples
+        )
+        holdout_ll = log_likelihood_from_covariances(
+            sigma, holdout_covariances, measured_modes, num_holdout_samples
+        )
         return sigma, ll, holdout_ll
 
     prev_ll = 0

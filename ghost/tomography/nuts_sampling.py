@@ -9,7 +9,10 @@ import jax
 import jax.numpy as jnp
 from tqdm.auto import tqdm
 
-from ghost.tomography.common import log_likelihood
+from ghost.tomography.common import (
+    empirical_covariances,
+    log_likelihood_from_covariances,
+)
 from ghost.tomography.parametrization import GibbsParametrization
 
 
@@ -30,8 +33,12 @@ def sample(
 
     inverse_mass_matrix = jnp.ones((num_parameters,))
 
+    covariances = empirical_covariances(samples)
+
     def logprob(theta):
-        return log_likelihood(param.sigma(theta), samples, measured_modes)
+        return log_likelihood_from_covariances(
+            param.sigma(theta), covariances, measured_modes, samples.shape[1]
+        )
 
     kernel = blackjax.nuts(
         logprob, step_size=step_size, inverse_mass_matrix=inverse_mass_matrix
@@ -51,7 +58,9 @@ def sample(
         if it >= num_burn_in_samples:
             sigma_samples.append(sigma)
         if it % 10 == 0:
-            ll = log_likelihood(sigma, samples, measured_modes)
+            ll = log_likelihood_from_covariances(
+                sigma, covariances, measured_modes, samples.shape[1]
+            )
             progress.set_postfix(ll=ll)
 
     return jnp.stack(sigma_samples, axis=0)

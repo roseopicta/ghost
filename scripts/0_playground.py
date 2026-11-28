@@ -19,7 +19,7 @@ from ghost.tomography import (
     nested_sampling,
     nuts_sampling,
 )
-from ghost.tomography.common import log_likelihood
+from ghost.tomography.common import log_likelihood_from_samples
 
 
 def show_diagnostic_samples(d, sigma_samples):
@@ -46,7 +46,7 @@ def show_diagnostic_samples(d, sigma_samples):
                             sigma_true, gaussian_utils.clip_symplectic_eigenvalues(s)
                         )
                     ),
-                    ll=float(log_likelihood(s, d.samples, d.measured_modes)),
+                    ll=float(log_likelihood_from_samples(s, d.samples, d.measured_modes)),
                 )
             )
         except Exception as _:
@@ -83,7 +83,7 @@ def show_diagnostics(d, sigma_hat):
 
     f = gaussian_utils.fidelity(sigma_true, sigma_hat)
 
-    ll = log_likelihood(sigma_hat, d.samples, d.measured_modes)
+    ll = log_likelihood_from_samples(sigma_hat, d.samples, d.measured_modes)
 
     print(f"\tPhysical: {is_physical}")
     print(f"\tFidelity: {f:.3f}")
@@ -93,33 +93,33 @@ def show_diagnostics(d, sigma_hat):
 
 d_tms = evaluation_datasets.tms_dataset(num_phase_values=50, num_samples=1000)
 d_wire = evaluation_datasets.linear_cluster_dataset(
-    seed=1, num_phase_values=20, num_samples=20000, eta=0.9
+    seed=1, num_phase_values=20, num_samples=20000, eta=0.7
 )
-d_pentagon = evaluation_datasets.graph_state_dataset(
-    2,
-    num_modes=5,
-    num_samples=1000,
-    seed=0,
-    joint_homodyne=False,
-    num_random_measurements=0,
-    squeezing_dB=6,
-    eta=0.5,
-)
-d_pentacle = evaluation_datasets.graph_state_dataset(
-    4,
-    num_modes=5,
-    num_samples=50000,
-    seed=0,
-    joint_homodyne=True,
-    num_random_measurements=0,
-    squeezing_dB=6,
-    eta=0.5,
-)
+# d_pentagon = evaluation_datasets.graph_state_dataset(
+#     2,
+#     num_modes=5,
+#     num_samples=1000,
+#     seed=0,
+#     joint_homodyne=True,
+#     num_random_measurements=0,
+#     squeezing_dB=6,
+#     eta=0.5,
+# )
+# d_pentacle = evaluation_datasets.graph_state_dataset(
+#     4,
+#     num_modes=5,
+#     num_samples=50000,
+#     seed=0,
+#     joint_homodyne=True,
+#     num_random_measurements=0,
+#     squeezing_dB=6,
+#     eta=0.5,
+# )
 
 d = d_wire
 # print(gaussian_utils.is_physical_cov(d.sigma))
 
-# sigma_hat_mm = moment_matching.estimate(d.samples, d.measured_modes)
+# sigma_hat_mm = moment_matching.estimate(d.samples, d.measured_modes, num_reweighting_iterations=1)
 # show_diagnostics(d, sigma_hat_mm)
 
 # sigma_hat = mle_gradient_ascent.estimate(d.samples, d.measured_modes, seed=0, lr=0.01, max_iterations=500, parameterization_cls=GibbsParametrization)
@@ -129,6 +129,8 @@ d = d_wire
 #     d.samples, d.measured_modes, max_iterations=500, holdout_fraction=0.0, min_iterations_before_abort=250
 # )
 # show_diagnostics(d, sigma_hat)
+
+
 
 # sigma_hat = mle_multiplicative_update.estimate(
 #     d.samples,
@@ -141,12 +143,12 @@ d = d_wire
 # show_diagnostics(d, sigma_hat)
 
 
-# sigma_samples = gibbs_sampling.sample(
-#     d.samples, d.measured_modes, num_samples=200, num_burn_in_samples=50
-# )
+sigma_samples = gibbs_sampling.sample(
+    d.samples, d.measured_modes, num_samples=200, num_burn_in_samples=50
+)
 
 # sigma_samples = nested_sampling.sample(d.samples, d.measured_modes)
 
 # sigma_samples = nuts_sampling.sample(d.samples, d.measured_modes, num_samples=100)
 
-# show_diagnostic_samples(d, sigma_samples)
+show_diagnostic_samples(d, sigma_samples)

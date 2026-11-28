@@ -12,7 +12,8 @@ from tqdm.auto import tqdm
 
 from ghost.gaussian_utils import clip_symplectic_eigenvalues, add_noise_until_physical
 from ghost.tomography.common import (
-    log_likelihood,
+    empirical_covariances,
+    log_likelihood_from_covariances,
     prepare_holdout_set,
 )
 
@@ -45,6 +46,9 @@ def estimate(
 
     key = jax.random.PRNGKey(seed)
     samples, holdout_samples = prepare_holdout_set(samples, holdout_fraction, key)
+    num_samples, num_holdout_samples = samples.shape[1], holdout_samples.shape[1]
+    sample_covariances = empirical_covariances(samples)
+    holdout_covariances = empirical_covariances(holdout_samples)
 
     progress = tqdm(
         range(max_iterations), desc="Optimizing (multiplicative update)...", leave=False
@@ -58,10 +62,6 @@ def estimate(
         inverse_covariances_times_modes = jnp.linalg.solve(
             measured_covariances, measured_modes
         )
-        sample_covariances = jnp.einsum(
-            "hna,hnb->hab", samples, samples
-        ) / samples.shape[1]
-
         D = jnp.einsum(
             "hai,haj->ij", measured_modes, inverse_covariances_times_modes
         )
@@ -78,8 +78,12 @@ def estimate(
             sigma = clip_symplectic_eigenvalues(sigma)
         elif fix_method == "iter-inflate":
             sigma = add_noise_until_physical(sigma)
-        ll = log_likelihood(sigma, samples, measured_modes)
-        holdout_ll = log_likelihood(sigma, holdout_samples, measured_modes)
+        ll = log_likelihood_from_covariances(
+            sigma, sample_covariances, measured_modes, num_samples
+        )
+        holdout_ll = log_likelihood_from_covariances(
+            sigma, holdout_covariances, measured_modes, num_holdout_samples
+        )
         return sigma, ll, holdout_ll
 
     prev_ll = 0

@@ -10,7 +10,11 @@ import numpy as np
 import optax
 from tqdm.auto import tqdm
 
-from ghost.tomography.common import log_likelihood, prepare_holdout_set
+from ghost.tomography.common import (
+    empirical_covariances,
+    log_likelihood_from_covariances,
+    prepare_holdout_set,
+)
 from ghost.tomography.parametrization import Parametrization, GibbsParametrization
 
 
@@ -34,10 +38,14 @@ def estimate(
     theta = jax.random.normal(key, (num_parameters,), dtype=jnp.float32) * 0.1
 
     samples, holdout_samples = prepare_holdout_set(samples, holdout_fraction, key)
-
+    num_samples, num_holdout_samples = samples.shape[1], holdout_samples.shape[1]
+    covariances = empirical_covariances(samples)
+    holdout_covariances = empirical_covariances(holdout_samples)
 
     def loss_fn(theta):
-        return -log_likelihood(param.sigma(theta), samples, measured_modes)
+        return -log_likelihood_from_covariances(
+            param.sigma(theta), covariances, measured_modes, num_samples
+        )
 
     @jax.jit
     def update_step(theta, opt_state):
@@ -45,7 +53,9 @@ def estimate(
         grads = jnp.conj(grads)
         updates, opt_state = optimizer.update(grads, opt_state, theta)
         theta = optax.apply_updates(theta, updates)
-        holdout_ll = log_likelihood(param.sigma(theta), holdout_samples, measured_modes)
+        holdout_ll = log_likelihood_from_covariances(
+            param.sigma(theta), holdout_covariances, measured_modes, num_holdout_samples
+        )
         return theta, opt_state, -loss, holdout_ll
 
     optimizer = optax.adam(learning_rate=lr)

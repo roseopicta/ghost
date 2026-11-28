@@ -12,11 +12,13 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
+from ghost.tomography.common import empirical_covariances
+
 
 # Old estimation function with no physicality constraint
 def _estimate_unphysical(samples: jnp.array, measured_modes: jnp.array) -> jnp.array:
     d = measured_modes.shape[2]
-    empirical_sigma = jnp.stack([q.T @ q / q.shape[0] for q in samples])
+    empirical_sigma = empirical_covariances(samples)
     A = jax.vmap(lambda p: jnp.kron(p, p))(measured_modes)
     A = A.reshape(-1, d * d)
     b = empirical_sigma.reshape(-1)

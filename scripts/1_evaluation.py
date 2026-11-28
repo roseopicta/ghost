@@ -26,7 +26,7 @@ from ghost.tomography import (
     mle_multiplicative_update,
     moment_matching,
 )
-from ghost.tomography.common import log_likelihood
+from ghost.tomography.common import log_likelihood_from_samples
 
 datasets = {
     "tms": (
@@ -165,7 +165,7 @@ def benchmark(dataset: str, size: str, method: str, seed: int):
 
     fidelity = np.median([gaussian_utils.fidelity(d.sigma, s) for s in sigmas])
     ll = np.median(
-        [float(log_likelihood(s, d.samples, d.measured_modes)) for s in sigmas]
+        [float(log_likelihood_from_samples(s, d.samples, d.measured_modes)) for s in sigmas]
     )
     return fidelity, ll
 

@@ -23,39 +23,62 @@ def latent_vars_posterior_parameters(
     return mu, sigma_post
 
 
+def posterior_gain_and_covariance(
+    sigma: jnp.ndarray, p: jnp.ndarray, regularization: float = 0.0
+) -> Tuple[jnp.ndarray, jnp.ndarray]:
+    A = p @ sigma @ jnp.swapaxes(p, -1, -2)
+    B = p @ sigma.T
+    X = jnp.linalg.solve(A, B)
+    sigma_p_r = jnp.swapaxes(X, -1, -2)
+    sigma_post = sigma - sigma_p_r @ p @ sigma
+    sigma_post += regularization * jnp.eye(sigma.shape[0])[None]
+    return sigma_p_r, sigma_post
+
+
 def latent_vars_posterior_parameters_batched(
     sigma: jnp.ndarray,
     q: jnp.ndarray,
     p: jnp.ndarray,
     regularization: float = 0.0,
 ) -> Tuple[jnp.ndarray, jnp.ndarray]:
-    A = p @ sigma @ jnp.swapaxes(p, -1, -2)
-    B = p @ sigma.T
-    X = jnp.linalg.solve(A, B)
-    sigma_p_r = jnp.swapaxes(X, -1, -2)
+    sigma_p_r, sigma_post = posterior_gain_and_covariance(sigma, p, regularization)
     mu = q @ jnp.swapaxes(sigma_p_r, -1, -2)
-    sigma_post = sigma - sigma_p_r @ p @ sigma
-    sigma_post += regularization * jnp.eye(sigma.shape[0])[None]
     return mu, sigma_post
 
 
-def batch_log_likelihood(
-    sigma: jnp.ndarray, samples: jnp.ndarray, projector: jnp.ndarray
+def empirical_covariances(samples: jnp.ndarray) -> jnp.ndarray:
+    return jnp.einsum("bni,bnj->bij", samples, samples) / max(samples.shape[1], 1)
+
+
+def latent_vars_posterior_second_moments(
+    sigma: jnp.ndarray,
+    covariances: jnp.ndarray,
+    p: jnp.ndarray,
+    regularization: float = 0.0,
+) -> jnp.ndarray:
+    sigma_p_r, sigma_post = posterior_gain_and_covariance(sigma, p, regularization)
+    return sigma_post + sigma_p_r @ covariances @ jnp.swapaxes(sigma_p_r, -1, -2)
+
+
+def log_likelihood_from_covariances(
+    sigma: jnp.ndarray,
+    covariances: jnp.ndarray,
+    measured_modes: jnp.ndarray,
+    num_samples: int,
 ) -> float:
-    cov = projector @ sigma @ projector.T
-
+    cov = measured_modes @ sigma @ jnp.swapaxes(measured_modes, -1, -2)
     _, logdet = jnp.linalg.slogdet(cov)
-    mahalanobis = jnp.sum(samples * jnp.linalg.solve(cov, samples.T).T)
-    n = samples.shape[0]
-    d = cov.shape[0]
-    return -0.5 * (mahalanobis + n * logdet + n * d * jnp.log(2 * jnp.pi))
+    mahalanobis = jnp.trace(jnp.linalg.solve(cov, covariances), axis1=-2, axis2=-1)
+    d = cov.shape[-1]
+    return -0.5 * num_samples * jnp.sum(mahalanobis + logdet + d * jnp.log(2 * jnp.pi))
 
 
-def log_likelihood(
+def log_likelihood_from_samples(
     sigma: jnp.ndarray, samples: jnp.ndarray, measured_modes: jnp.ndarray
 ) -> float:
-    ll = jax.vmap(batch_log_likelihood, in_axes=(None, 0, 0))
-    return jnp.sum(ll(sigma, samples, measured_modes))
+    return log_likelihood_from_covariances(
+        sigma, empirical_covariances(samples), measured_modes, samples.shape[1]
+    )
 
 
 def prepare_holdout_set(
@@ -80,9 +103,3 @@ def prepare_holdout_set(
     holdout_samples = samples[:, holdout_indices, ...]
 
     return training_samples, holdout_samples
-
-
-def get_sigma_points(s: jnp.ndarray) -> jnp.ndarray:
-    S = jnp.einsum("bni,bnj->bij", s, s) * s.shape[2] / max(s.shape[1], 1)
-    w, v = jnp.linalg.eigh(S)
-    return jnp.sqrt(jnp.maximum(w, 0))[:, :, None] * jnp.swapaxes(v, 1, 2)

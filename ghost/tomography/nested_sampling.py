@@ -9,7 +9,10 @@ import jax
 import jax.numpy as jnp
 from tqdm.auto import tqdm
 
-from ghost.tomography.common import log_likelihood
+from ghost.tomography.common import (
+    empirical_covariances,
+    log_likelihood_from_covariances,
+)
 from ghost.tomography.parametrization import GibbsParametrization
 
 
@@ -31,8 +34,12 @@ def sample(
         * 0.1
     )
 
+    covariances = empirical_covariances(samples)
+
     def logprob(theta):
-        return log_likelihood(param.sigma(theta), samples, measured_modes)
+        return log_likelihood_from_covariances(
+            param.sigma(theta), covariances, measured_modes, samples.shape[1]
+        )
 
     def logprior(theta):
         return -jnp.sum(theta**2)

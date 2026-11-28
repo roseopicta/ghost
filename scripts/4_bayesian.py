@@ -20,7 +20,7 @@ from tqdm import tqdm
 
 from ghost import evaluation_datasets, gaussian_utils
 from ghost.tomography import nuts_sampling
-from ghost.tomography.common import log_likelihood
+from ghost.tomography.common import log_likelihood_from_samples
 
 datasets = {
     "tms": (
