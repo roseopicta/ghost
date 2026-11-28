@@ -39,8 +39,8 @@ def record_trajectory(method: str, num_samples: int, seed: int):
         sigmas = mle_expectation_maximization.estimate(
             d.samples,
             d.measured_modes,
-            max_iterations=20000,
-            min_iterations_before_abort=100_000,
+            num_steps=20000,
+            min_steps_before_abort=100_000,
             holdout_fraction=0.2,
             diagnostic_step_size=10,
         )
@@ -48,11 +48,11 @@ def record_trajectory(method: str, num_samples: int, seed: int):
         sigmas = mle_gradient_ascent.estimate(
             d.samples,
             d.measured_modes,
-            max_iterations=20000,
-            lr=0.01,
+            num_steps=20000,
+            adam_lr=0.01,
             holdout_fraction=0.2,
-            min_iterations_before_abort=100_000,
-            diagnostic_step_size=10,
+            min_steps_before_abort=100_000,
+            checkpointing_interval=10,
         )
     iterations = range(0, 20000, 10)
     data = []

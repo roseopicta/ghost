@@ -88,53 +88,53 @@ METHODS = {
     "wmm": (moment_matching.estimate, dict(num_reweighting_iterations=1)),
     "em": (
         mle_expectation_maximization.estimate,
-        dict(max_iterations=5000),
+        dict(num_steps=5000),
     ),
     "em-early": (
         mle_expectation_maximization.estimate,
         dict(
-            max_iterations=5000,
+            num_steps=5000,
             holdout_fraction=0.2,
-            min_iterations_before_abort=250,
+            min_steps_before_abort=250,
         ),
     ),
     "grad": (
         mle_gradient_ascent.estimate,
-        dict(seed=None, lr=0.01, max_iterations=5000),
+        dict(seed=None, lr=0.01, num_steps=5000),
     ),
     "grad-early": (
         mle_gradient_ascent.estimate,
         dict(
             seed=None,
             lr=0.01,
-            max_iterations=5000,
+            num_steps=5000,
             holdout_fraction=0.2,
-            min_iterations_before_abort=250,
+            min_steps_before_abort=250,
         ),
     ),
     "mult-iter-clip": (
         mle_multiplicative_update.estimate,
-        dict(max_iterations=5000, fix_method="iter-clip"),
+        dict(num_steps=5000, fix_method="iter-clip"),
     ),
     "mult-iter-clip-early": (
         mle_multiplicative_update.estimate,
         dict(
-            max_iterations=5000,
+            num_steps=5000,
             holdout_fraction=0.2,
-            min_iterations_before_abort=25,
+            min_steps_before_abort=25,
             fix_method="iter-clip",
         ),
     ),
     "mult-post-inflate": (
         mle_multiplicative_update.estimate,
-        dict(max_iterations=5000, fix_method="post-inflate"),
+        dict(num_steps=5000, fix_method="post-inflate"),
     ),
     "mult-post-inflate-early": (
         mle_multiplicative_update.estimate,
         dict(
-            max_iterations=5000,
+            num_steps=5000,
             holdout_fraction=0.2,
-            min_iterations_before_abort=25,
+            min_steps_before_abort=25,
             fix_method="post-inflate",
         ),
     ),

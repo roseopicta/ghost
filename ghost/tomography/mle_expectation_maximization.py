@@ -22,8 +22,8 @@ from ghost.tomography.common import (
 def estimate(
     samples: jnp.ndarray,
     measured_modes: jnp.ndarray,
-    max_iterations: int = 1000,
-    min_iterations_before_abort: int = 100,
+    num_steps: int = 1000,
+    min_steps_before_abort: int = 100,
     convergence_threshold: float = 0,
     holdout_fraction: float = 0.0,
     sigma_init: Optional[jnp.ndarray] = None,
@@ -41,7 +41,7 @@ def estimate(
     covariances = empirical_covariances(samples)
     holdout_covariances = empirical_covariances(holdout_samples)
 
-    progress = tqdm(range(max_iterations), desc="Optimizing (EM)...", leave=False)
+    progress = tqdm(range(num_steps), desc="Optimizing (EM)...", leave=False)
 
     @jax.jit
     def EM_step(sigma) -> Tuple[jnp.ndarray, float, float]:
@@ -72,7 +72,7 @@ def estimate(
         if abs(ll - prev_ll) < convergence_threshold:
             progress.set_postfix_str(f"{progress.postfix}, converged")
             break
-        if holdout_ll < best_holdout_ll and it > min_iterations_before_abort:
+        if holdout_ll < best_holdout_ll and it > min_steps_before_abort:
             progress.set_postfix_str(f"{progress.postfix}, overfitting")
             break
         prev_ll = ll

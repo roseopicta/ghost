@@ -122,11 +122,11 @@ d = d_wire
 # sigma_hat_mm = moment_matching.estimate(d.samples, d.measured_modes, num_reweighting_iterations=1)
 # show_diagnostics(d, sigma_hat_mm)
 
-# sigma_hat = mle_gradient_ascent.estimate(d.samples, d.measured_modes, seed=0, lr=0.01, max_iterations=500, parameterization_cls=GibbsParametrization)
+# sigma_hat = mle_gradient_ascent.estimate(d.samples, d.measured_modes, seed=0, lr=0.01, num_steps=500, parameterization_cls=GibbsParametrization)
 # show_diagnostics(d, sigma_hat)
 
 # sigma_hat = mle_expectation_maximization.estimate(
-#     d.samples, d.measured_modes, max_iterations=500, holdout_fraction=0.0, min_iterations_before_abort=250
+#     d.samples, d.measured_modes, num_steps=500, holdout_fraction=0.0, min_steps_before_abort=250
 # )
 # show_diagnostics(d, sigma_hat)
 
@@ -135,9 +135,9 @@ d = d_wire
 # sigma_hat = mle_multiplicative_update.estimate(
 #     d.samples,
 #     d.measured_modes,
-#     max_iterations=5000,
+#     num_steps=5000,
 #     holdout_fraction=0.0,
-#     min_iterations_before_abort=500,
+#     min_steps_before_abort=500,
 #     fix_method="post-inflate",
 # )
 # show_diagnostics(d, sigma_hat)

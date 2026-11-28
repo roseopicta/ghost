@@ -86,20 +86,20 @@ METHODS = {
     # "mm": (moment_matching._estimate_unphysical, dict()),
     # "em": (
     #     mle_expectation_maximization.estimate,
-    #     dict(max_iterations=2000, enforce_physicality=False),
+    #     dict(num_steps=2000, enforce_physicality=False),
     # ),
     "grad": (
         mle_gradient_ascent.estimate,
         dict(
             seed=None,
             lr=0.01,
-            max_iterations=2000,
+            num_steps=2000,
             parameterization_cls=WilliamsonParametrization,
         ),
     ),
     # "mult-iter-none": (
     #     mle_multiplicative_update.estimate,
-    #     dict(max_iterations=2000, fix_method="none"),
+    #     dict(num_steps=2000, fix_method="none"),
     # ),
 }
 
