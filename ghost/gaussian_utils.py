@@ -1,7 +1,7 @@
 """
 Author: Emilie Gillet (emilie.gillet@lkb.upmc.fr)
 License: MIT
-Description: Utilities for manipulating gaussian states
+Description: Utilities for manipulating Gaussian states
 """
 
 from typing import Optional, Tuple
@@ -10,6 +10,8 @@ import jax
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
+
+from ghost import plot_colors
 
 # All computations follow the conventions from https://arxiv.org/abs/2102.05748
 # Covariance matrices are represented in xpxp convention.
@@ -137,7 +139,7 @@ def plot_covariance_matrix(
     switch_xp_convention: bool = False,
     subtract_identity: bool = False,
     scale: Optional[float] = None,
-    cmap: str = "seismic",
+    cmap=plot_colors.DIVERGING_COLORMAP_BLUE_PINK,
 ):
     """
     Plot a covariance matrix as a heatmap.
