@@ -73,6 +73,16 @@ def log_likelihood_from_covariances(
     return -0.5 * num_samples * jnp.sum(mahalanobis + logdet + d * jnp.log(2 * jnp.pi))
 
 
+def measured_spectra(
+    sigma: jnp.ndarray, measured_modes: jnp.ndarray, min_radius: float = 1e-12
+) -> jnp.ndarray:
+    cov = measured_modes @ sigma @ jnp.swapaxes(measured_modes, -1, -2)
+    mean = 0.5 * (cov[:, 0, 0] + cov[:, 1, 1])
+    diff = 0.5 * (cov[:, 0, 0] - cov[:, 1, 1])
+    radius = jnp.sqrt(diff**2 + cov[:, 0, 1] ** 2 + min_radius)
+    return jnp.stack((mean - radius, mean + radius), axis=1)
+
+
 def log_likelihood_from_samples(
     sigma: jnp.ndarray, samples: jnp.ndarray, measured_modes: jnp.ndarray
 ) -> float:

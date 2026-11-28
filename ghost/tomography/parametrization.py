@@ -172,7 +172,7 @@ class WilliamsonParametrization(Parametrization):
         n = self.n
         return 2 * n * (n + 1)
 
-    def sigma(self, theta: jnp.ndarray) -> jnp.ndarray:
+    def factors(self, theta: jnp.ndarray) -> tuple[jnp.ndarray, jnp.ndarray]:
         if theta.ndim != 1 or theta.shape[0] != self.dimension:
             raise ValueError(
                 f"Expected theta with shape ({self.dimension},), got {theta.shape}."
@@ -195,4 +195,8 @@ class WilliamsonParametrization(Parametrization):
         lam = 1 + jax.nn.softplus(theta[:n])
 
         D = jnp.diag(jnp.repeat(lam, 2))
+        return S, D
+
+    def sigma(self, theta: jnp.ndarray) -> jnp.ndarray:
+        S, D = self.factors(theta)
         return S @ D @ S.T
