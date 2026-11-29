@@ -6,5 +6,5 @@ build
 .python-version
 *.egg-info
 *.pdf
-results/samples/
+results/
 paper
