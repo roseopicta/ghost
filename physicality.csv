@@ -1,0 +1,361 @@
+dataset,size,seed,method,time,physical
+tms,1000,0,Moment matching,0.20776152610778809,False
+tms,1000,0,EM,1.0429308414459229,True
+tms,1000,0,Multiplicative update,1.174269437789917,False
+tms,1000,1,Moment matching,0.0014812946319580078,False
+tms,1000,1,EM,1.0217854976654053,False
+tms,1000,1,Multiplicative update,1.1743953227996826,False
+tms,1000,2,Moment matching,0.0014166831970214844,False
+tms,1000,2,EM,1.0134427547454834,True
+tms,1000,2,Multiplicative update,1.1403143405914307,False
+tms,1000,3,Moment matching,0.0013816356658935547,False
+tms,1000,3,EM,1.014519214630127,False
+tms,1000,3,Multiplicative update,1.143181324005127,False
+tms,1000,4,Moment matching,0.0014255046844482422,False
+tms,1000,4,EM,1.0266499519348145,False
+tms,1000,4,Multiplicative update,1.1448159217834473,False
+tms,1000,5,Moment matching,0.0013897418975830078,False
+tms,1000,5,EM,1.0281245708465576,False
+tms,1000,5,Multiplicative update,1.1554276943206787,False
+tms,1000,6,Moment matching,0.0014553070068359375,False
+tms,1000,6,EM,1.0313825607299805,False
+tms,1000,6,Multiplicative update,1.1416370868682861,False
+tms,1000,7,Moment matching,0.00147247314453125,False
+tms,1000,7,EM,1.0202982425689697,False
+tms,1000,7,Multiplicative update,1.1420066356658936,False
+tms,1000,8,Moment matching,0.0015397071838378906,False
+tms,1000,8,EM,1.0191528797149658,False
+tms,1000,8,Multiplicative update,1.1418824195861816,False
+tms,1000,9,Moment matching,0.0013566017150878906,True
+tms,1000,9,EM,1.0251715183258057,False
+tms,1000,9,Multiplicative update,1.163485050201416,False
+tms,10000,0,Moment matching,0.0014579296112060547,False
+tms,10000,0,EM,1.1920971870422363,False
+tms,10000,0,Multiplicative update,1.440972089767456,False
+tms,10000,1,Moment matching,0.0013561248779296875,False
+tms,10000,1,EM,1.0205392837524414,False
+tms,10000,1,Multiplicative update,1.1552846431732178,False
+tms,10000,2,Moment matching,0.0014750957489013672,False
+tms,10000,2,EM,1.0350971221923828,False
+tms,10000,2,Multiplicative update,1.1517620086669922,False
+tms,10000,3,Moment matching,0.0014276504516601562,False
+tms,10000,3,EM,1.0238585472106934,False
+tms,10000,3,Multiplicative update,1.181243896484375,False
+tms,10000,4,Moment matching,0.001470327377319336,False
+tms,10000,4,EM,1.0304985046386719,False
+tms,10000,4,Multiplicative update,1.1510941982269287,False
+tms,10000,5,Moment matching,0.0014717578887939453,False
+tms,10000,5,EM,1.030214786529541,False
+tms,10000,5,Multiplicative update,1.155038595199585,False
+tms,10000,6,Moment matching,0.001481771469116211,False
+tms,10000,6,EM,1.042513370513916,False
+tms,10000,6,Multiplicative update,1.1755681037902832,False
+tms,10000,7,Moment matching,0.0015642642974853516,False
+tms,10000,7,EM,1.0656912326812744,False
+tms,10000,7,Multiplicative update,1.163341760635376,False
+tms,10000,8,Moment matching,0.0014171600341796875,False
+tms,10000,8,EM,1.0453836917877197,False
+tms,10000,8,Multiplicative update,1.153263807296753,False
+tms,10000,9,Moment matching,0.0014646053314208984,False
+tms,10000,9,EM,1.0239193439483643,False
+tms,10000,9,Multiplicative update,1.168337345123291,False
+wire,1000,0,Moment matching,0.336470365524292,True
+wire,1000,0,EM,1.1674253940582275,True
+wire,1000,0,Multiplicative update,1.440995693206787,False
+wire,1000,1,Moment matching,0.0016918182373046875,False
+wire,1000,1,EM,1.1585352420806885,False
+wire,1000,1,Multiplicative update,1.4023489952087402,False
+wire,1000,2,Moment matching,0.0015141963958740234,True
+wire,1000,2,EM,1.1451494693756104,True
+wire,1000,2,Multiplicative update,1.4010701179504395,False
+wire,1000,3,Moment matching,0.001554250717163086,True
+wire,1000,3,EM,1.1384000778198242,True
+wire,1000,3,Multiplicative update,1.4156064987182617,False
+wire,1000,4,Moment matching,0.0015583038330078125,False
+wire,1000,4,EM,1.154982328414917,False
+wire,1000,4,Multiplicative update,1.4088213443756104,False
+wire,1000,5,Moment matching,0.002035379409790039,False
+wire,1000,5,EM,1.1500067710876465,False
+wire,1000,5,Multiplicative update,1.4145605564117432,False
+wire,1000,6,Moment matching,0.001722574234008789,True
+wire,1000,6,EM,1.1317541599273682,True
+wire,1000,6,Multiplicative update,1.4279966354370117,False
+wire,1000,7,Moment matching,0.001554250717163086,False
+wire,1000,7,EM,1.138324499130249,False
+wire,1000,7,Multiplicative update,1.412092924118042,False
+wire,1000,8,Moment matching,0.0017380714416503906,True
+wire,1000,8,EM,1.1484136581420898,True
+wire,1000,8,Multiplicative update,1.4042644500732422,False
+wire,1000,9,Moment matching,0.0019085407257080078,False
+wire,1000,9,EM,1.1421644687652588,False
+wire,1000,9,Multiplicative update,1.4727087020874023,False
+wire,10000,0,Moment matching,0.0016131401062011719,True
+wire,10000,0,EM,1.1226813793182373,True
+wire,10000,0,Multiplicative update,1.4124529361724854,False
+wire,10000,1,Moment matching,0.0015399456024169922,True
+wire,10000,1,EM,1.1387979984283447,True
+wire,10000,1,Multiplicative update,1.4167749881744385,False
+wire,10000,2,Moment matching,0.0015397071838378906,True
+wire,10000,2,EM,1.1418018341064453,True
+wire,10000,2,Multiplicative update,1.408827781677246,False
+wire,10000,3,Moment matching,0.0015301704406738281,True
+wire,10000,3,EM,1.136979103088379,True
+wire,10000,3,Multiplicative update,1.4039857387542725,False
+wire,10000,4,Moment matching,0.002688884735107422,True
+wire,10000,4,EM,1.1416401863098145,True
+wire,10000,4,Multiplicative update,1.4167253971099854,False
+wire,10000,5,Moment matching,0.0015676021575927734,True
+wire,10000,5,EM,1.127669095993042,True
+wire,10000,5,Multiplicative update,1.4157264232635498,False
+wire,10000,6,Moment matching,0.00160980224609375,True
+wire,10000,6,EM,1.1387944221496582,True
+wire,10000,6,Multiplicative update,1.4232203960418701,False
+wire,10000,7,Moment matching,0.0016222000122070312,True
+wire,10000,7,EM,1.1394946575164795,True
+wire,10000,7,Multiplicative update,1.422137975692749,False
+wire,10000,8,Moment matching,0.0015914440155029297,True
+wire,10000,8,EM,1.1259686946868896,True
+wire,10000,8,Multiplicative update,1.4096763134002686,False
+wire,10000,9,Moment matching,0.0016303062438964844,True
+wire,10000,9,EM,1.134648084640503,True
+wire,10000,9,Multiplicative update,1.416656255722046,False
+pentagon-single,1000,0,Moment matching,0.31723546981811523,False
+pentagon-single,1000,0,EM,0.9330391883850098,True
+pentagon-single,1000,0,Multiplicative update,1.1699039936065674,False
+pentagon-single,1000,1,Moment matching,0.0015110969543457031,False
+pentagon-single,1000,1,EM,0.9631974697113037,True
+pentagon-single,1000,1,Multiplicative update,1.1652803421020508,False
+pentagon-single,1000,2,Moment matching,0.0014083385467529297,False
+pentagon-single,1000,2,EM,0.9394574165344238,True
+pentagon-single,1000,2,Multiplicative update,1.17413330078125,False
+pentagon-single,1000,3,Moment matching,0.001409292221069336,False
+pentagon-single,1000,3,EM,0.9499728679656982,True
+pentagon-single,1000,3,Multiplicative update,1.1579108238220215,False
+pentagon-single,1000,4,Moment matching,0.0013670921325683594,False
+pentagon-single,1000,4,EM,0.9553642272949219,True
+pentagon-single,1000,4,Multiplicative update,1.1555309295654297,False
+pentagon-single,1000,5,Moment matching,0.0014040470123291016,True
+pentagon-single,1000,5,EM,0.9525880813598633,True
+pentagon-single,1000,5,Multiplicative update,1.1565120220184326,False
+pentagon-single,1000,6,Moment matching,0.0014514923095703125,False
+pentagon-single,1000,6,EM,0.9564821720123291,True
+pentagon-single,1000,6,Multiplicative update,1.160886526107788,False
+pentagon-single,1000,7,Moment matching,0.001430511474609375,False
+pentagon-single,1000,7,EM,0.974637508392334,False
+pentagon-single,1000,7,Multiplicative update,1.1672682762145996,False
+pentagon-single,1000,8,Moment matching,0.0015032291412353516,False
+pentagon-single,1000,8,EM,0.9719119071960449,False
+pentagon-single,1000,8,Multiplicative update,1.6398344039916992,False
+pentagon-single,1000,9,Moment matching,0.001382589340209961,False
+pentagon-single,1000,9,EM,0.9551208019256592,False
+pentagon-single,1000,9,Multiplicative update,1.1637020111083984,False
+pentagon-single,10000,0,Moment matching,0.0013668537139892578,True
+pentagon-single,10000,0,EM,0.9661228656768799,True
+pentagon-single,10000,0,Multiplicative update,1.1655936241149902,False
+pentagon-single,10000,1,Moment matching,0.0015451908111572266,True
+pentagon-single,10000,1,EM,0.9597883224487305,True
+pentagon-single,10000,1,Multiplicative update,1.1606390476226807,False
+pentagon-single,10000,2,Moment matching,0.0014150142669677734,True
+pentagon-single,10000,2,EM,0.9602236747741699,True
+pentagon-single,10000,2,Multiplicative update,1.157947063446045,False
+pentagon-single,10000,3,Moment matching,0.0013959407806396484,True
+pentagon-single,10000,3,EM,0.9531152248382568,True
+pentagon-single,10000,3,Multiplicative update,1.1567561626434326,False
+pentagon-single,10000,4,Moment matching,0.0014367103576660156,True
+pentagon-single,10000,4,EM,0.9526236057281494,True
+pentagon-single,10000,4,Multiplicative update,1.166346788406372,False
+pentagon-single,10000,5,Moment matching,0.0015039443969726562,True
+pentagon-single,10000,5,EM,0.9603171348571777,True
+pentagon-single,10000,5,Multiplicative update,1.1566569805145264,False
+pentagon-single,10000,6,Moment matching,0.0013878345489501953,True
+pentagon-single,10000,6,EM,0.9541201591491699,True
+pentagon-single,10000,6,Multiplicative update,1.1648125648498535,False
+pentagon-single,10000,7,Moment matching,0.0014390945434570312,True
+pentagon-single,10000,7,EM,0.9457690715789795,True
+pentagon-single,10000,7,Multiplicative update,1.1553468704223633,False
+pentagon-single,10000,8,Moment matching,0.0014069080352783203,True
+pentagon-single,10000,8,EM,0.9517321586608887,True
+pentagon-single,10000,8,Multiplicative update,1.1740930080413818,False
+pentagon-single,10000,9,Moment matching,0.00142669677734375,True
+pentagon-single,10000,9,EM,0.9493615627288818,True
+pentagon-single,10000,9,Multiplicative update,1.1530911922454834,False
+pentagon-joint,1000,0,Moment matching,0.27140188217163086,True
+pentagon-joint,1000,0,EM,0.9852402210235596,True
+pentagon-joint,1000,0,Multiplicative update,1.185987949371338,False
+pentagon-joint,1000,1,Moment matching,0.001493215560913086,False
+pentagon-joint,1000,1,EM,0.9973363876342773,False
+pentagon-joint,1000,1,Multiplicative update,1.1932470798492432,False
+pentagon-joint,1000,2,Moment matching,0.0014424324035644531,False
+pentagon-joint,1000,2,EM,0.9941856861114502,False
+pentagon-joint,1000,2,Multiplicative update,1.180086612701416,False
+pentagon-joint,1000,3,Moment matching,0.0014483928680419922,False
+pentagon-joint,1000,3,EM,0.9752624034881592,True
+pentagon-joint,1000,3,Multiplicative update,1.1788218021392822,False
+pentagon-joint,1000,4,Moment matching,0.0014560222625732422,False
+pentagon-joint,1000,4,EM,0.9818918704986572,False
+pentagon-joint,1000,4,Multiplicative update,1.1811673641204834,False
+pentagon-joint,1000,5,Moment matching,0.0015044212341308594,False
+pentagon-joint,1000,5,EM,0.987055778503418,False
+pentagon-joint,1000,5,Multiplicative update,1.1815290451049805,False
+pentagon-joint,1000,6,Moment matching,0.0014700889587402344,False
+pentagon-joint,1000,6,EM,0.9956791400909424,False
+pentagon-joint,1000,6,Multiplicative update,1.1961042881011963,False
+pentagon-joint,1000,7,Moment matching,0.001444101333618164,False
+pentagon-joint,1000,7,EM,0.9959292411804199,False
+pentagon-joint,1000,7,Multiplicative update,1.1914892196655273,False
+pentagon-joint,1000,8,Moment matching,0.0015079975128173828,False
+pentagon-joint,1000,8,EM,0.9966843128204346,False
+pentagon-joint,1000,8,Multiplicative update,1.199295997619629,False
+pentagon-joint,1000,9,Moment matching,0.001455545425415039,False
+pentagon-joint,1000,9,EM,0.9759852886199951,False
+pentagon-joint,1000,9,Multiplicative update,1.187852144241333,False
+pentagon-joint,10000,0,Moment matching,0.0026307106018066406,True
+pentagon-joint,10000,0,EM,1.0056126117706299,True
+pentagon-joint,10000,0,Multiplicative update,1.1878011226654053,False
+pentagon-joint,10000,1,Moment matching,0.002174854278564453,True
+pentagon-joint,10000,1,EM,0.9862730503082275,True
+pentagon-joint,10000,1,Multiplicative update,1.182805061340332,False
+pentagon-joint,10000,2,Moment matching,0.0015072822570800781,True
+pentagon-joint,10000,2,EM,0.9991409778594971,True
+pentagon-joint,10000,2,Multiplicative update,1.2006185054779053,False
+pentagon-joint,10000,3,Moment matching,0.0015206336975097656,True
+pentagon-joint,10000,3,EM,1.0006365776062012,True
+pentagon-joint,10000,3,Multiplicative update,1.1985132694244385,False
+pentagon-joint,10000,4,Moment matching,0.001493215560913086,True
+pentagon-joint,10000,4,EM,0.9995822906494141,True
+pentagon-joint,10000,4,Multiplicative update,1.459385633468628,False
+pentagon-joint,10000,5,Moment matching,0.004520416259765625,True
+pentagon-joint,10000,5,EM,1.1761841773986816,True
+pentagon-joint,10000,5,Multiplicative update,1.1877532005310059,False
+pentagon-joint,10000,6,Moment matching,0.001476287841796875,True
+pentagon-joint,10000,6,EM,1.0068929195404053,True
+pentagon-joint,10000,6,Multiplicative update,1.199462890625,False
+pentagon-joint,10000,7,Moment matching,0.0014178752899169922,True
+pentagon-joint,10000,7,EM,0.9951400756835938,True
+pentagon-joint,10000,7,Multiplicative update,1.202251672744751,False
+pentagon-joint,10000,8,Moment matching,0.002275228500366211,True
+pentagon-joint,10000,8,EM,0.9964296817779541,True
+pentagon-joint,10000,8,Multiplicative update,1.195894718170166,False
+pentagon-joint,10000,9,Moment matching,0.0014698505401611328,True
+pentagon-joint,10000,9,EM,0.9858713150024414,True
+pentagon-joint,10000,9,Multiplicative update,1.1875584125518799,False
+pentacle-single,1000,0,Moment matching,0.0014452934265136719,False
+pentacle-single,1000,0,EM,0.949371337890625,True
+pentacle-single,1000,0,Multiplicative update,1.1598005294799805,False
+pentacle-single,1000,1,Moment matching,0.001451730728149414,False
+pentacle-single,1000,1,EM,0.955974817276001,False
+pentacle-single,1000,1,Multiplicative update,1.1552820205688477,False
+pentacle-single,1000,2,Moment matching,0.001425027847290039,False
+pentacle-single,1000,2,EM,0.9476790428161621,False
+pentacle-single,1000,2,Multiplicative update,1.1688241958618164,False
+pentacle-single,1000,3,Moment matching,0.0014107227325439453,False
+pentacle-single,1000,3,EM,0.9669938087463379,True
+pentacle-single,1000,3,Multiplicative update,1.1609787940979004,False
+pentacle-single,1000,4,Moment matching,0.0013849735260009766,False
+pentacle-single,1000,4,EM,0.9581542015075684,True
+pentacle-single,1000,4,Multiplicative update,1.1626691818237305,False
+pentacle-single,1000,5,Moment matching,0.0014033317565917969,False
+pentacle-single,1000,5,EM,0.9553663730621338,True
+pentacle-single,1000,5,Multiplicative update,1.1542127132415771,False
+pentacle-single,1000,6,Moment matching,0.0014030933380126953,False
+pentacle-single,1000,6,EM,0.9500637054443359,True
+pentacle-single,1000,6,Multiplicative update,1.1608364582061768,False
+pentacle-single,1000,7,Moment matching,0.001402139663696289,False
+pentacle-single,1000,7,EM,0.9479646682739258,False
+pentacle-single,1000,7,Multiplicative update,1.1597247123718262,False
+pentacle-single,1000,8,Moment matching,0.0013916492462158203,False
+pentacle-single,1000,8,EM,0.9560225009918213,False
+pentacle-single,1000,8,Multiplicative update,1.1628851890563965,False
+pentacle-single,1000,9,Moment matching,0.0013942718505859375,False
+pentacle-single,1000,9,EM,0.9618136882781982,False
+pentacle-single,1000,9,Multiplicative update,1.1683623790740967,False
+pentacle-single,10000,0,Moment matching,0.0013964176177978516,True
+pentacle-single,10000,0,EM,0.9640142917633057,True
+pentacle-single,10000,0,Multiplicative update,1.1688179969787598,False
+pentacle-single,10000,1,Moment matching,0.0014023780822753906,True
+pentacle-single,10000,1,EM,0.9532439708709717,True
+pentacle-single,10000,1,Multiplicative update,1.1440486907958984,False
+pentacle-single,10000,2,Moment matching,0.0014715194702148438,True
+pentacle-single,10000,2,EM,0.9653122425079346,True
+pentacle-single,10000,2,Multiplicative update,1.160400390625,False
+pentacle-single,10000,3,Moment matching,0.0013833045959472656,True
+pentacle-single,10000,3,EM,0.9628381729125977,True
+pentacle-single,10000,3,Multiplicative update,1.169546127319336,False
+pentacle-single,10000,4,Moment matching,0.0014026165008544922,True
+pentacle-single,10000,4,EM,0.9600648880004883,True
+pentacle-single,10000,4,Multiplicative update,1.165071725845337,False
+pentacle-single,10000,5,Moment matching,0.0013439655303955078,True
+pentacle-single,10000,5,EM,0.9555461406707764,True
+pentacle-single,10000,5,Multiplicative update,1.182464838027954,False
+pentacle-single,10000,6,Moment matching,0.0014443397521972656,True
+pentacle-single,10000,6,EM,0.9525470733642578,True
+pentacle-single,10000,6,Multiplicative update,1.1510567665100098,False
+pentacle-single,10000,7,Moment matching,0.0013532638549804688,True
+pentacle-single,10000,7,EM,0.9570014476776123,True
+pentacle-single,10000,7,Multiplicative update,1.164360761642456,False
+pentacle-single,10000,8,Moment matching,0.0014011859893798828,True
+pentacle-single,10000,8,EM,0.9559402465820312,True
+pentacle-single,10000,8,Multiplicative update,1.1655354499816895,False
+pentacle-single,10000,9,Moment matching,0.0013775825500488281,True
+pentacle-single,10000,9,EM,0.9594662189483643,True
+pentacle-single,10000,9,Multiplicative update,1.173851728439331,False
+pentacle-joint,1000,0,Moment matching,0.0015974044799804688,True
+pentacle-joint,1000,0,EM,1.0118813514709473,True
+pentacle-joint,1000,0,Multiplicative update,1.2084331512451172,False
+pentacle-joint,1000,1,Moment matching,0.0016384124755859375,True
+pentacle-joint,1000,1,EM,1.0206217765808105,True
+pentacle-joint,1000,1,Multiplicative update,1.2248649597167969,False
+pentacle-joint,1000,2,Moment matching,0.0015215873718261719,True
+pentacle-joint,1000,2,EM,0.9969573020935059,True
+pentacle-joint,1000,2,Multiplicative update,1.2038729190826416,False
+pentacle-joint,1000,3,Moment matching,0.001565694808959961,True
+pentacle-joint,1000,3,EM,1.251957893371582,True
+pentacle-joint,1000,3,Multiplicative update,1.3968031406402588,False
+pentacle-joint,1000,4,Moment matching,0.0015230178833007812,True
+pentacle-joint,1000,4,EM,1.005274772644043,True
+pentacle-joint,1000,4,Multiplicative update,1.1951913833618164,False
+pentacle-joint,1000,5,Moment matching,0.0014619827270507812,True
+pentacle-joint,1000,5,EM,0.994359016418457,True
+pentacle-joint,1000,5,Multiplicative update,1.1795744895935059,False
+pentacle-joint,1000,6,Moment matching,0.0014853477478027344,True
+pentacle-joint,1000,6,EM,0.9828307628631592,True
+pentacle-joint,1000,6,Multiplicative update,1.186704158782959,False
+pentacle-joint,1000,7,Moment matching,0.0014357566833496094,True
+pentacle-joint,1000,7,EM,0.9873507022857666,True
+pentacle-joint,1000,7,Multiplicative update,1.225193977355957,False
+pentacle-joint,1000,8,Moment matching,0.0015146732330322266,True
+pentacle-joint,1000,8,EM,1.025481939315796,True
+pentacle-joint,1000,8,Multiplicative update,1.2349083423614502,False
+pentacle-joint,1000,9,Moment matching,0.0014348030090332031,True
+pentacle-joint,1000,9,EM,1.025477409362793,True
+pentacle-joint,1000,9,Multiplicative update,1.2510294914245605,False
+pentacle-joint,10000,0,Moment matching,0.0014655590057373047,True
+pentacle-joint,10000,0,EM,1.0299580097198486,True
+pentacle-joint,10000,0,Multiplicative update,1.2302937507629395,False
+pentacle-joint,10000,1,Moment matching,0.0014600753784179688,True
+pentacle-joint,10000,1,EM,1.0255389213562012,True
+pentacle-joint,10000,1,Multiplicative update,1.2414987087249756,False
+pentacle-joint,10000,2,Moment matching,0.001636505126953125,True
+pentacle-joint,10000,2,EM,1.0195271968841553,True
+pentacle-joint,10000,2,Multiplicative update,1.249051809310913,False
+pentacle-joint,10000,3,Moment matching,0.001743316650390625,True
+pentacle-joint,10000,3,EM,1.0289390087127686,True
+pentacle-joint,10000,3,Multiplicative update,1.2089972496032715,False
+pentacle-joint,10000,4,Moment matching,0.0017285346984863281,True
+pentacle-joint,10000,4,EM,1.0383906364440918,True
+pentacle-joint,10000,4,Multiplicative update,1.2099077701568604,False
+pentacle-joint,10000,5,Moment matching,0.0014638900756835938,True
+pentacle-joint,10000,5,EM,0.9974534511566162,True
+pentacle-joint,10000,5,Multiplicative update,1.1971440315246582,False
+pentacle-joint,10000,6,Moment matching,0.001956462860107422,True
+pentacle-joint,10000,6,EM,0.9958405494689941,True
+pentacle-joint,10000,6,Multiplicative update,1.2054049968719482,False
+pentacle-joint,10000,7,Moment matching,0.0016629695892333984,True
+pentacle-joint,10000,7,EM,1.0052516460418701,True
+pentacle-joint,10000,7,Multiplicative update,1.2088332176208496,False
+pentacle-joint,10000,8,Moment matching,0.001737356185913086,True
+pentacle-joint,10000,8,EM,1.010202169418335,True
+pentacle-joint,10000,8,Multiplicative update,1.2221274375915527,False
+pentacle-joint,10000,9,Moment matching,0.0017981529235839844,True
+pentacle-joint,10000,9,EM,1.009382724761963,True
+pentacle-joint,10000,9,Multiplicative update,1.2124505043029785,False
