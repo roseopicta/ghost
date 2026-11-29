@@ -10,12 +10,14 @@ authors = [
   { name="Emilie Gillet", email="emilie.gillet@lkb.upmc.fr" },
 ]
 dependencies = [
-  "numpy",
-  "scipy",
-  "pandas",
+  "cvxpy",
+  "jax",
   "matplotlib",
-  "optax",
+  "numpy",
+  "optax>=0.2.3",
+  "pandas",
   "pytest",
+  "scipy",
   "tqdm",
 ]
 requires-python = ">=3.9"
