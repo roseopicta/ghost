@@ -67,3 +67,8 @@ def optimize_phase(
 
 def align_phase(sigma: jnp.ndarray, convention: PhaseConvention) -> jnp.ndarray:
     return rotate(sigma, optimize_phase(sigma, convention))
+
+
+def symmetrize_xp(sigma: jnp.ndarray) -> jnp.ndarray:
+    xp = (sigma[0::2, 1::2] + sigma[1::2, 0::2]) / 2
+    return sigma.at[0::2, 1::2].set(xp).at[1::2, 0::2].set(xp)
