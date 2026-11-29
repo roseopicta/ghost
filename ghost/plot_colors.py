@@ -18,7 +18,7 @@ PINK_DARK = "#801944"
 
 _tab10 = mpl.colormaps["tab10"].colors
 
-PALETTE = [PURPLE, FUCHSIA, *(_tab10[i] for i in (3, 0, 1, 2, 9, 8, 7))]
+PALETTE = [PURPLE, FUCHSIA, *(_tab10[i] for i in (3, 1, 0, 9, 2, 8, 7))]
 CYCLER = cycler(color=PALETTE)
 
 
