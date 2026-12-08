@@ -172,6 +172,7 @@ def estimate_from_spectrum(
     parameterization_cls: Parametrization = WilliamsonParametrization,
     num_reweighting_iterations: int = 0,
     return_factors: bool = True,
+    use_itakura_saito_distance: bool = False,
     **solver_args,
 ):
     param = parameterization_cls(measured_modes.shape[2] // 2)
@@ -182,7 +183,13 @@ def estimate_from_spectrum(
         return 10 * jnp.log10(predicted) - target
 
     def score_fn(theta, whitening):
-        return -jnp.sum((residuals(theta) @ whitening.T) ** 2)
+        r = residuals(theta)
+        if use_itakura_saito_distance:
+            # IS distance is the negative log-likelihood of a
+            # zero-mean Gaussian signal whose variance is the model estimate
+            ratio = 10 ** (-r / 10)
+            return -jnp.sum(ratio - jnp.log(ratio) - 1)
+        return -jnp.sum((r @ whitening.T) ** 2)
 
     run = _solver(
         score_fn,
