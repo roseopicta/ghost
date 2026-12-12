@@ -23,7 +23,7 @@ from ghost.tomography.parametrization import (
 )
 
 
-def _solver(
+def _optimizer(
     score_fn,
     param: Parametrization,
     holdout_fn=None,
@@ -155,7 +155,7 @@ def estimate(
             param.sigma(theta), holdout_covariances, measured_modes, num_holdout_samples
         )
 
-    run = _solver(
+    run = _optimizer(
         score_fn,
         param,
         holdout_fn=holdout_fn if holdout_fraction > 0 else None,
@@ -173,7 +173,7 @@ def estimate_from_spectrum(
     num_reweighting_iterations: int = 0,
     return_factors: bool = True,
     use_itakura_saito_distance: bool = False,
-    **solver_args,
+    **optimizer_args,
 ):
     param = parameterization_cls(measured_modes.shape[2] // 2)
     target = 10 * jnp.log10(jnp.asarray(spectrum, dtype=jnp.float32))
@@ -191,12 +191,12 @@ def estimate_from_spectrum(
             return -jnp.sum(ratio - jnp.log(ratio) - 1)
         return -jnp.sum((r @ whitening.T) ** 2)
 
-    run = _solver(
+    run = _optimizer(
         score_fn,
         param,
         score_scale=1.0 / target.size,
         return_factors=return_factors,
-        **solver_args,
+        **optimizer_args,
     )
     theta = _initial_theta(param, jax.random.PRNGKey(seed))
     whitening = jnp.eye(2)
