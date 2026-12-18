@@ -9,7 +9,7 @@ each batch of samples being taken along a set of known measured modes:
 * Maximum likelihood by EM (`mle_expectation_maximization`)
 * Maximum likelihood by Fisher scoring (`mle_fisher_scoring`)
 * Maximum likelihood by multiplicative updates (`mle_multiplicative_update`), the method of Řeháček et al [1]
-* Bayesian samplers (experimental)
+* Bayesian samplers (work in progress)
 
 The gradient ascent routine can also fit measurements, taken without a phase reference, of the squeezing and anti-squeezing of each measured mode, as acquired by a spectrum analyzer with a scanned free-running LO (`mle_gradient_ascent.estimate_from_spectrum`).
 
@@ -69,7 +69,9 @@ The datasets and metrics are inspired by Roh et al [2]. Tables and plots are wri
 
 ## Citation
 
-This code is used in upcoming work; this section will point to the paper once it is out. Until then, please cite the repository:
+This code is used in upcoming work; this section will point to relevant papers.
+
+To cite the github repository:
 
 ```bibtex
 @misc{ghost,
@@ -77,6 +79,20 @@ This code is used in upcoming work; this section will point to the paper once it
   title        = {ghost: Gaussian Homodyne Optical State Tomography},
   year         = {2026},
   howpublished = {\url{https://github.com/roseopicta/ghost}}
+}
+```
+
+The EM algorithm is exposed in the supplementary of:
+
+```bibtex
+@misc{gillet2026photonicclusterstatestime,
+      title={Photonic cluster states across time and frequency},
+      author={Émilie Gillet and Bastien Oriot and Raúl Leonardo Rincón Celis and Valentina Parigi},
+      year={2026},
+      eprint={2612.29116},
+      archivePrefix={arXiv},
+      primaryClass={quant-ph},
+      url={https://arxiv.org/abs/2612.29116},
 }
 ```
 
